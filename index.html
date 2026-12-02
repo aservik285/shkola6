@@ -101,6 +101,11 @@
   .ghead.debt h3{color:var(--red)}
   .ghead.today h3{color:var(--ink-2)}
   .ghead.check h3{color:#8A5A12}
+  .ghead.zad h3{color:var(--green)}
+  /* строка задания в трекере: та же разметка, что в магазине */
+  #zadList .sh-row{background:var(--sheet);border:1px solid var(--line);
+    border-left:3px solid var(--green);border-radius:var(--r);
+    padding:9px 11px;box-shadow:var(--shadow)}
   .ghead span{font-size:12.5px;color:var(--muted)}
   .more{appearance:none;border:1px solid var(--rule);background:var(--sheet-2);color:var(--ink-2);
     font:600 13px/1 "Golos Text",sans-serif;padding:11px 14px;border-radius:9px;cursor:pointer;
@@ -255,6 +260,64 @@
     .tf-dlg .tf-val{width:100%;justify-content:flex-end}
   }
 
+  /* ── Магазин ──
+     Отдельный экран в той же странице: вход, сессия, баланс и расчёт баллов
+     уже живут здесь, и вторая страница потребовала бы копии этого кода.
+     В магазине навигация по дням не нужна и прячется. */
+  body.shop-on .today-line,body.shop-on .prog,body.shop-on .summary,
+  body.shop-on .group,body.shop-on .foot,body.shop-on #day,
+  body.shop-on #prev,body.shop-on #next,body.shop-on #todayBtn{display:none}
+  body.need-login #shopBtn{display:none}
+
+  .shop{display:flex;flex-direction:column;gap:14px}
+  .shop h2{margin:0 0 2px;font-size:16px}
+  .shop .sh-box{background:var(--sheet);border:1px solid var(--line);
+    border-radius:var(--r);padding:12px;box-shadow:var(--shadow)}
+  .shop .sh-pusto{font-size:13px;color:var(--muted)}
+
+  .sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .sh-card{display:flex;flex-direction:column;gap:6px;background:var(--sheet);
+    border:1px solid var(--line);border-left:3px solid var(--pen);
+    border-radius:var(--r);padding:11px;box-shadow:var(--shadow)}
+  .sh-card.zhel{border-left-color:var(--muted)}
+  .sh-card .sh-t{font-weight:700;font-size:14.5px;line-height:1.3}
+  .sh-card .sh-d{font-size:12.5px;color:var(--muted);line-height:1.35}
+  .sh-card .sh-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:auto}
+  .sh-card .sh-tag{font-size:10px;font-weight:700;letter-spacing:.04em;
+    text-transform:uppercase;border-radius:3px;padding:2px 6px;
+    color:var(--ink-2);background:var(--sheet-2)}
+  .sh-card .sh-buy{display:flex;gap:6px;flex-wrap:wrap}
+  .sh-card button{appearance:none;font:600 12.5px/1 inherit;padding:9px 10px;
+    border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2);
+    color:var(--ink);cursor:pointer;min-height:38px}
+  .sh-card button.pay{background:var(--pen);border-color:var(--pen);color:#fff}
+  .sh-card .sh-cena{width:84px;min-height:38px;padding:8px;font:600 13px/1 inherit;
+    border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
+  .sh-card button.pay.nedostup{background:var(--sheet-2);border-color:var(--line);
+    color:var(--muted);cursor:default}
+
+  .sh-row{display:flex;gap:8px;align-items:center;justify-content:space-between;
+    padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.35}
+  .sh-row:last-child{border-bottom:0}
+  .sh-row .sh-nm{flex:1;min-width:0}
+  .sh-row .sh-nm b{display:block;color:var(--ink)}
+  .sh-row .sh-nm span{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+  .sh-row .sh-pr{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sh-row button{appearance:none;font:600 11.5px/1 inherit;padding:7px 9px;
+    border:1px solid var(--rule);border-radius:7px;background:var(--sheet-2);
+    color:var(--ink);cursor:pointer;min-height:0}
+  .sh-row button.go{background:var(--green);border-color:var(--green);color:#fff}
+
+  .sh-itog{font-size:13px;line-height:1.5;color:var(--ink-2);margin:8px 0 0}
+  .sh-itog b{color:var(--ink)}
+  .sh-itog .malo{color:var(--red)}
+  .sh-hot{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+  .sh-hot input{flex:1;min-width:160px;font:14px/1.35 inherit;padding:9px 10px;
+    border:1px solid var(--line);border-radius:8px;min-height:40px}
+  .sh-hot button{appearance:none;font:600 13px/1 inherit;padding:10px 12px;
+    border:1px solid var(--rule);border-radius:8px;background:var(--sheet-2);
+    color:var(--ink);cursor:pointer;min-height:40px}
+
   /* всплывающая подсказка */
   .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;
     background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:10px 14px;border-radius:8px;
@@ -338,6 +401,7 @@
       <select id="day" aria-label="Учебный день"></select>
       <button type="button" id="next" aria-label="Следующий день">›</button>
       <button type="button" id="todayBtn" class="wide">Сегодня</button>
+      <button type="button" id="shopBtn" class="wide">Магазин</button>
       <button type="button" id="tfBtn" class="wide">Тарифы</button>
       <button type="button" id="pmBtn" class="pm">Вход</button>
     </div>
@@ -532,6 +596,84 @@
     </button>
   </div>
 
+  <!-- Магазин. Экран в той же странице: вход, сессия, баланс и расчёт баллов
+       уже здесь, вторая страница потребовала бы копии этого кода. Открывается
+       кнопкой «Магазин» и адресом …/index.html#magazin.
+
+       Корзина лежит в базе, а не в памяти устройства: ребёнок набирает её
+       на телефоне, а смотрит «сколько не хватает» где угодно. -->
+  <div class="shop" id="shop" hidden>
+    <div class="sh-box" id="shKorzBox" hidden>
+      <h2>Корзина</h2>
+      <div id="shKorz"></div>
+      <p class="sh-itog" id="shItog"></p>
+      <div class="sh-hot">
+        <button type="button" id="shKupitVse">Купить всё</button>
+      </div>
+    </div>
+
+    <div>
+      <h2>Что можно купить</h2>
+      <div class="sh-grid" id="shList"></div>
+    </div>
+
+    <div class="sh-box">
+      <h2 id="shZakazyH">Мои покупки</h2>
+      <div id="shZakazy"></div>
+    </div>
+
+    <!-- Задания от родителя (этап 6). Ребёнок берёт задание себе и ставит
+         на день — оно появляется в трекере рядом с уроками. Баллы идут
+         только после приёмки родителем. -->
+    <div>
+      <h2>Задания от родителей</h2>
+      <div class="sh-grid" id="shZad"></div>
+      <div class="sh-hot" id="shZadNew" hidden>
+        <input type="text" id="shZadTxt" maxlength="80" placeholder="Новое задание: что сделать">
+        <input type="number" id="shZadNagr" min="0" step="25" placeholder="баллов" class="sh-cena">
+        <button type="button" id="shZadAdd">Добавить задание</button>
+      </div>
+    </div>
+
+    <div class="sh-box">
+      <h2 id="shMoiZadH">Мои задания</h2>
+      <div id="shMoiZad"></div>
+    </div>
+
+    <!-- Вывод баллов в рубли (этап 7). Курс 1:1, недельный лимит 1000 ₽
+         на ребёнка. Лимит проверяет база в момент заявки, а остаток
+         показывается рядом с кнопкой, чтобы заявка не отклонялась
+         неожиданно. Переводит деньги родитель, система помнит обещанное. -->
+    <div class="sh-box">
+      <h2>Вывод в рубли</h2>
+      <p class="sh-pusto" id="shDengiLim"></p>
+      <div class="sh-hot">
+        <input type="number" id="shRub" min="1" step="50" placeholder="рублей" class="sh-cena">
+        <button type="button" id="shRubGo">Оставить заявку</button>
+      </div>
+      <div id="shVyvody"></div>
+    </div>
+
+    <div class="sh-box">
+      <h2>Итоги месяца</h2>
+      <div class="sh-hot">
+        <select id="shMes" aria-label="Месяц"></select>
+      </div>
+      <div id="shItogi"></div>
+    </div>
+
+    <div class="sh-box">
+      <h2>Желания</h2>
+      <p class="sh-pusto">Чего не хватает в магазине? Напишите — родитель
+         назначит цену или объяснит, почему нет.</p>
+      <div id="shZhel"></div>
+      <div class="sh-hot">
+        <input type="text" id="shZhelTxt" maxlength="80" placeholder="Например: поход в кино с другом">
+        <button type="button" id="shZhelAdd">Добавить желание</button>
+      </div>
+    </div>
+  </div>
+
   <div class="summary">
     <h2>Отставание по предметам</h2>
     <div class="lags" id="lags"></div>
@@ -553,6 +695,14 @@
   <div class="group">
     <div class="ghead today"><h3>Уроки дня</h3><span id="todayMeta"></span></div>
     <div id="todayList" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+
+  <!-- Задания, взятые на этот день. Отдельной группой, а не вместе с уроками:
+       в долги и в прогресс дня они не входят — иначе «день без долгов»
+       зависел бы от посуды, а не от учёбы. -->
+  <div class="group" id="zadGroup" hidden>
+    <div class="ghead zad"><h3>Задания на день</h3><span id="zadMeta"></span></div>
+    <div id="zadList" style="display:flex;flex-direction:column;gap:8px"></div>
   </div>
 
   <p class="foot">Тап по карточке отмечает урок пройденным, повторный тап снимает отметку. Долг можно закрыть отдельно, вне сетки: он просто исчезнет из списка, а уроки дня останутся на своих местах. <b id="footNote"></b></p>
@@ -1144,6 +1294,146 @@
     return { plus: plus, minus: minus, sum: plus + minus, n: n };
   }
 
+  /* ── Корзина магазина: сколько не хватает и когда накопится ──
+     Главный мотивационный экран ТЗ (раздел 6): «до цели не хватает 1 400
+     баллов, при нынешнем темпе это 4 дня». Чтобы такая оценка не врала,
+     темп считается по journal за последние дни, а не по средней за всё
+     время: в каникулы баллов нет, и средняя за год показала бы ерунду.
+
+     rows — записи журнала (нужны delta, created_at и currency),
+     o.currency — валюта корзины, o.today — сегодня, o.dnej — за сколько
+     последних дней смотреть темп (по умолчанию 14). */
+  function tempBallov(rows, o) {
+    o = o || {};
+    var cur = o.currency || "study";
+    var dnej = o.dnej || 14;
+    var segodnya = dayNum(o.today) ;
+    if (segodnya === null) return 0;
+    var ot = segodnya - dnej + 1;
+    var summa = 0;
+    (rows || []).forEach(function (r) {
+      if ((r.currency || "study") !== cur) return;
+      var d = Number(r.delta) || 0;
+      /* Траты в темп не входят: вопрос «когда накопится» — про заработок.
+         Иначе покупка обнуляла бы оценку и обещала бы «никогда». */
+      if (d <= 0) return;
+      var den = dayNum(String(r.created_at || "").slice(0, 10));
+      if (den === null || den < ot || den > segodnya) return;
+      summa += d;
+    });
+    return summa / dnej;
+  }
+
+  /* Сколько дней до цели при таком темпе. null — темпа нет, и обещать
+     нечего: лучше честное «пока не на что опереться», чем «через 9999 дней». */
+  function dnejDoCeli(nuzhno, vDen) {
+    if (nuzhno <= 0) return 0;
+    if (!vDen || vDen <= 0) return null;
+    return Math.ceil(nuzhno / vDen);
+  }
+
+  /* Корзина целиком: сумма, чего не хватает, за сколько дней накопится. */
+  function korzina(items, o) {
+    o = o || {};
+    var cur = o.currency || "study";
+    var summa = 0;
+    (items || []).forEach(function (it) { summa += Number(it.price) || 0; });
+    var est = Number(o.balance) || 0;
+    var ne_hvataet = Math.max(0, summa - est);
+    var vDen = (o.rows === undefined) ? (Number(o.temp) || 0)
+                                     : tempBallov(o.rows, { currency: cur, today: o.today, dnej: o.dnej });
+    return { summa: summa, balance: est, ne_hvataet: ne_hvataet,
+             temp: vDen, dnej: dnejDoCeli(ne_hvataet, vDen) };
+  }
+
+  /* ── Деньги: недельный лимит и итоги месяца ──
+     Курс 1:1, лимит 1000 рублей в неделю на ребёнка (раздел 6 ТЗ). Проверяет
+     лимит база, в момент заявки; здесь он считается для показа — «на этой
+     неделе осталось 400 ₽» рядом с кнопкой, чтобы заявка не отклонялась
+     неожиданно.
+
+     Неделя календарная, с понедельника: ребёнку понятнее «на этой неделе»,
+     чем скользящее окно в семь дней. Формула та же, что в базе. */
+  function nedelyaPn(d) {
+    var p = String(d || "").split("-");
+    if (p.length !== 3) return "";
+    var t = Date.UTC(+p[0], +p[1] - 1, +p[2]);
+    if (isNaN(t)) return "";
+    var dt = new Date(t);
+    var sdvig = (dt.getUTCDay() + 6) % 7;      /* понедельник — ноль */
+    dt.setUTCDate(dt.getUTCDate() - sdvig);
+    var m = dt.getUTCMonth() + 1, den = dt.getUTCDate();
+    return dt.getUTCFullYear() + "-" + (m < 10 ? "0" + m : m)
+      + "-" + (den < 10 ? "0" + den : den);
+  }
+
+  /* Прибавить дни к дате: нужен конец недели. */
+  function plusDnej(d, n) {
+    var p = String(d || "").split("-");
+    if (p.length !== 3) return "";
+    var dt = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+    dt.setUTCDate(dt.getUTCDate() + n);
+    var m = dt.getUTCMonth() + 1, den = dt.getUTCDate();
+    return dt.getUTCFullYear() + "-" + (m < 10 ? "0" + m : m)
+      + "-" + (den < 10 ? "0" + den : den);
+  }
+
+  function limitOstatok(payouts, o) {
+    o = o || {};
+    var limit = (o.limit === undefined || o.limit === null) ? 1000 : o.limit;
+    var pn = nedelyaPn(o.today);
+    if (!pn) return limit;
+    /* Окно — ровно эта неделя: от понедельника до воскресенья. Верхняя
+       граница нужна, когда смотрят прошедшую неделю в отчёте, — иначе
+       в неё попали бы все позднейшие заявки. */
+    var konec = plusDnej(pn, 7);
+    var bylo = 0;
+    (payouts || []).forEach(function (p) {
+      /* Отклонённая заявка лимит не занимает: баллы вернулись. */
+      if (p.status !== "ждёт" && p.status !== "выплачено") return;
+      var d = String(p.created_at || "").slice(0, 10);
+      if (d < pn || d >= konec) return;
+      bylo += Number(p.rub) || 0;
+    });
+    return Math.max(0, limit - bylo);
+  }
+
+  /* Отчёт за месяц (раздел 6 ТЗ): откуда баллы пришли и куда ушли.
+     Считается по журналу — он и есть единственный источник правды. */
+  var ISTOCHNIKI = {
+    "урок":    "за уроки",
+    "день":    "за дни без долгов",
+    "неделя":  "за недели без долгов",
+    "задание": "за задания по дому",
+    "ручное":  "поощрения и штрафы",
+    "покупка": "покупки в магазине",
+    "деньги":  "вывод в рубли"
+  };
+
+  function itogiMesyaca(rows, o) {
+    o = o || {};
+    var mes = o.month || "";
+    var po = {}, zarabotano = 0, potracheno = 0, vyvedeno = 0;
+    (rows || []).forEach(function (r) {
+      if (mes && String(r.created_at || "").slice(0, 7) !== mes) return;
+      if (o.currency && (r.currency || "study") !== o.currency) return;
+      var delta = Number(r.delta) || 0;
+      var ist = r.source_type || "ручное";
+      po[ist] = (po[ist] || 0) + delta;
+      if (delta > 0) zarabotano += delta; else potracheno += delta;
+      /* Вывод — это минус по источнику «деньги»; отказ возвращает баллы
+         плюсом, поэтому чистый вывод считается суммой со знаком. */
+      if (ist === "деньги") vyvedeno -= delta;
+    });
+    var spisok = [];
+    Object.keys(po).forEach(function (k) {
+      spisok.push({ istochnik: k, nazvanie: ISTOCHNIKI[k] || k, summa: po[k] });
+    });
+    spisok.sort(function (a, b) { return b.summa - a.summa; });
+    return { zarabotano: zarabotano, potracheno: potracheno,
+             itog: zarabotano + potracheno, vyvedeno: vyvedeno, po: spisok };
+  }
+
   /* Тарифы из базы. Читают их все вошедшие, поэтому отдельного права
      не нужно — хватает токена сессии. Молчание базы не ошибка:
      остаются запасные значения.
@@ -1179,6 +1469,12 @@
     closed: closed,
     norm: norm,
     proverka: proverka,
+    tempBallov: tempBallov,
+    dnejDoCeli: dnejDoCeli,
+    korzina: korzina,
+    nedelyaPn: nedelyaPn,
+    limitOstatok: limitOstatok,
+    itogiMesyaca: itogiMesyaca,
     dejstvie: dejstvie,
     otbor: otbor,
     itog: itog,
@@ -1677,6 +1973,13 @@
       if (j === ledJson) return;
       ledJson = j; BAL = b; PAID = p;
       render();
+      /* Баланс изменился — в магазине от него зависят кнопки «купить».
+         Не перерисовываем, пока родитель или ребёнок что-то вводит:
+         иначе введённая цена желания исчезнет на полуслове. */
+      if (shopOn && shopOk) {
+        var a = document.activeElement;
+        if (!(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA"))) shopRender();
+      }
     }).catch(function () {
       if (LEDOK) { LEDOK = false; render(); }
     });
@@ -1701,6 +2004,8 @@
     }).then(function (rows) {
       LED = rows || []; LEDFRESH = true; ledBusy = false;
       lgRender();
+      /* В магазине по журналу считается темп накопления — пересчитаем. */
+      if (shopOn && shopOk) shopRender();
     }).catch(function () {
       ledBusy = false; LEDFRESH = false;
       lgRender();
@@ -2498,6 +2803,770 @@
     });
   })();
 
+  /* ── Магазин (этап 5) ──
+     Экран в той же странице: вход, сессия, баланс и расчёт баллов уже здесь,
+     а вторая страница потребовала бы копии всего этого кода.
+
+     Корзина лежит в базе строками orders со статусом «корзина», а не
+     в памяти устройства: ребёнок набирает её на телефоне, а «сколько
+     не хватает до цели» смотрит где угодно.
+
+     Покупку делает функция в базе: списание баллов и заказ — одна операция.
+     Иначе однажды баллы спишутся, а заказа не будет. */
+  var SHOP = { offers: [], orders: [], payouts: null };
+  var shopOk = false, shopBusy = false, shopOn = false;
+  var shopPoll = null, shopAsked = false;
+  function shEl(n) { return document.getElementById(n); }
+
+  function shopPull() {
+    if (!sb || shopBusy) return;
+    shopBusy = true;
+    shopRender();
+    tokenReady().then(function (t) {
+      if (!t) throw new Error("не вошли");
+      var h = sbHeaders(t, null);
+      return Promise.all([
+        fetch(sb.url + "/rest/v1/offers?select=*&order=status,price_study,title", { headers: h }),
+        fetch(sb.url + "/rest/v1/orders?select=*&order=id.desc&limit=200", { headers: h }),
+        /* Заявки на вывод. Таблицы может ещё не быть (этап 7 не выкачен) —
+           тогда просто не показываем раздел денег, остальное работает. */
+        fetch(sb.url + "/rest/v1/payouts?select=*&order=id.desc&limit=100", { headers: h })
+      ]);
+    }).then(function (rr) {
+      if (!rr[0].ok || !rr[1].ok) throw new Error("магазина нет");
+      return Promise.all([rr[0].json(), rr[1].json(),
+                          rr[2].ok ? rr[2].json() : Promise.resolve(null)]);
+    }).then(function (dd) {
+      SHOP = { offers: dd[0] || [], orders: dd[1] || [], payouts: dd[2] };
+      shopOk = true; shopBusy = false;
+      shopRender();
+    }).catch(function () {
+      shopBusy = false; shopOk = false;
+      shopRender();
+    });
+  }
+
+  /* Любой запрос магазина: сделал — перечитал магазин и баланс. Ответ базы
+     при отказе показываем её словами: «не хватает баллов: нужно 500, есть 320»
+     понятнее общего «не получилось». */
+  function shopReq(url, opt, okText) {
+    tokenReady().then(function (t) {
+      if (!t) { toast("Войдите, чтобы покупать"); return null; }
+      opt.headers = sbHeaders(t, opt.body
+        ? { "Content-Type": "application/json", "Prefer": "return=representation" }
+        : null);
+      return fetch(url, opt).then(function (r) {
+        if (r.ok) {
+          if (okText) toast(okText);
+          ledJson = "";
+          shopPull();
+          /* Задания видны и в трекере, отдельной группой дня — обновим его. */
+          render();
+          return tokenReady().then(function (t2) { return t2 ? ledPull(t2) : null; });
+        }
+        if (r.status === 409) { toast("Это уже в корзине"); return null; }
+        return r.json().then(function (e) {
+          toast((e && e.message) ? e.message : "Не получилось");
+        }, function () { toast("Не получилось"); });
+      });
+    }).catch(function () { toast("Не получилось — проверьте связь"); });
+  }
+
+  function shopRpc(name, body, okText) {
+    return shopReq(sb.url + "/rest/v1/rpc/" + name,
+                   { method: "POST", body: JSON.stringify(body) }, okText);
+  }
+
+  function shopKorzina() {
+    return SHOP.orders.filter(function (o) {
+      return o.status === "корзина" && o.student === sid;
+    });
+  }
+  function offerOf(id) {
+    var out = null;
+    SHOP.offers.forEach(function (o) { if (o.id === id) out = o; });
+    return out;
+  }
+  function shopCena(o, cur) { return cur === "task" ? o.price_task : o.price_study; }
+
+  /* ── Витрина ── */
+  function shopCard(o) {
+    var card = document.createElement("div");
+    card.className = "sh-card" + (o.status === "желание" ? " zhel" : "");
+
+    var t = document.createElement("div");
+    t.className = "sh-t"; t.textContent = o.title;
+    card.appendChild(t);
+
+    if (o.descr) {
+      var d = document.createElement("div");
+      d.className = "sh-d"; d.textContent = o.descr;
+      card.appendChild(d);
+    }
+
+    var meta = document.createElement("div");
+    meta.className = "sh-meta";
+    function tag(text) {
+      var s = document.createElement("span");
+      s.className = "sh-tag"; s.textContent = text;
+      meta.appendChild(s);
+    }
+    if (!o.repeatable) tag("разовое");
+    if (o.each_pays) tag("каждый платит за себя");
+    if (o.status === "желание") tag("желание · цены пока нет");
+    card.appendChild(meta);
+
+    var buy = document.createElement("div");
+    buy.className = "sh-buy";
+
+    if (o.status === "активно") {
+      [["study", "за учёбу", BAL.study], ["task", "за задания", BAL.task]].forEach(function (v) {
+        var cena = shopCena(o, v[0]);
+        if (cena === null || cena === undefined) return;
+        var hvatit = v[2] >= cena;
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "pay" + (hvatit ? "" : " nedostup");
+        b.textContent = cena + " " + v[1];
+        b.addEventListener("click", function () {
+          if (!hvatit) {
+            toast("Не хватает " + (cena - v[2]) + " "
+              + window.BALLY.plural(cena - v[2], "балла", "баллов", "баллов"));
+            return;
+          }
+          /* Спрашиваем всегда: промах по карточке стоит баллов, а они
+             копились неделю. */
+          ask({ title: "Купить?", lesson: o.title,
+                text: "Спишется " + cena + " " + window.BALLY.plural(cena, "балл", "балла", "баллов")
+                      + " " + valuta(v[0]) + ". Останется " + (v[2] - cena) + ".",
+                go: "Купить" },
+              function () {
+                shopRpc("kupit", { p_offer_id: o.id, p_currency: v[0], p_student: sid },
+                        "Куплено: " + o.title);
+              });
+        });
+        buy.appendChild(b);
+      });
+
+      var vk = document.createElement("button");
+      vk.type = "button"; vk.textContent = "в корзину";
+      vk.addEventListener("click", function () {
+        var cena = shopCena(o, "study");
+        var cur = "study";
+        if (cena === null || cena === undefined) { cena = shopCena(o, "task"); cur = "task"; }
+        shopReq(sb.url + "/rest/v1/orders", {
+          method: "POST",
+          body: JSON.stringify([{ student: sid, offer_id: o.id, currency: cur,
+                                  price: cena, status: "корзина" }])
+        }, "В корзине: " + o.title);
+      });
+      buy.appendChild(vk);
+    }
+
+    /* Желание: родитель ставит цену или отправляет в архив. */
+    if (o.status === "желание" && parentMode) {
+      var inp = document.createElement("input");
+      inp.type = "number"; inp.min = "0"; inp.step = "50";
+      inp.placeholder = "цена";
+      inp.className = "sh-cena";
+      buy.appendChild(inp);
+
+      var ok = document.createElement("button");
+      ok.type = "button"; ok.className = "pay"; ok.textContent = "в продажу";
+      ok.addEventListener("click", function () {
+        var n = Math.round(Number(inp.value));
+        if (!n || isNaN(n) || n < 0) { toast("Нужна цена"); return; }
+        shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
+          method: "PATCH",
+          body: JSON.stringify({ price_study: n, price_task: n, status: "активно" })
+        }, "«" + o.title + "» в продаже");
+      });
+      buy.appendChild(ok);
+
+      var ar = document.createElement("button");
+      ar.type = "button"; ar.textContent = "в архив";
+      ar.addEventListener("click", function () {
+        shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
+          method: "PATCH", body: JSON.stringify({ status: "архив" })
+        }, "Убрано в архив");
+      });
+      buy.appendChild(ar);
+    }
+
+    card.appendChild(buy);
+    return card;
+  }
+
+  /* ── Строка списка (корзина, заказы) ── */
+  function shopRow(box, name, podpis, cena, knopki) {
+    var row = document.createElement("div");
+    row.className = "sh-row";
+    var nm = document.createElement("div");
+    nm.className = "sh-nm";
+    var b = document.createElement("b"); b.textContent = name; nm.appendChild(b);
+    if (podpis) {
+      var s = document.createElement("span"); s.textContent = podpis; nm.appendChild(s);
+    }
+    row.appendChild(nm);
+    if (cena !== null && cena !== undefined) {
+      var p = document.createElement("span");
+      p.className = "sh-pr"; p.textContent = cena;
+      row.appendChild(p);
+    }
+    (knopki || []).forEach(function (k) {
+      var kb = document.createElement("button");
+      kb.type = "button";
+      if (k.go) kb.className = "go";
+      kb.textContent = k.text;
+      kb.addEventListener("click", k.fn);
+      row.appendChild(kb);
+    });
+    box.appendChild(row);
+    return row;
+  }
+
+  function valuta(cur) { return cur === "task" ? "за задания" : "за учёбу"; }
+
+  function shopRender() {
+    var list = shEl("shList");
+    if (!list) return;
+
+    if (!shopOk) {
+      list.innerHTML = '<div class="sh-pusto">' + (shopBusy
+        ? "Открываю магазин…"
+        : "Магазин не открылся. Нужен вход и связь с базой.") + "</div>";
+      shEl("shKorzBox").hidden = true;
+      shEl("shZakazy").innerHTML = "";
+      shEl("shZhel").innerHTML = "";
+      return;
+    }
+
+    /* Корзина и подсчёт «сколько не хватает». Расчёт в bally.js — он же
+       покрыт проверками, здесь только показ. */
+    var korz = shopKorzina(), kbox = shEl("shKorz");
+    kbox.innerHTML = "";
+    shEl("shKorzBox").hidden = !korz.length;
+    if (korz.length) {
+      korz.forEach(function (o) {
+        var of = offerOf(o.offer_id);
+        shopRow(kbox, of ? of.title : "предложение " + o.offer_id,
+                valuta(o.currency), o.price,
+                [{ text: "убрать", fn: function () {
+                  shopReq(sb.url + "/rest/v1/orders?id=eq." + o.id,
+                          { method: "DELETE" }, "Убрано из корзины");
+                } }]);
+      });
+      /* Валюту берём у первой позиции: смешанную корзину считать нечем,
+         цели у детей всегда в одной валюте. */
+      var cur = korz[0].currency;
+      var k = window.BALLY.korzina(korz, {
+        currency: cur, balance: cur === "task" ? BAL.task : BAL.study,
+        rows: LED, today: realToday(), dnej: 14
+      });
+      var txt = "Всего " + k.summa + " " + valuta(cur) + ", есть " + k.balance + ". ";
+      if (!k.ne_hvataet) {
+        txt += "Хватает — можно покупать.";
+      } else {
+        txt += "Не хватает " + k.ne_hvataet + ". ";
+        txt += k.dnej === null
+          ? "Пока не на что опереться: баллов за последние две недели нет."
+          : "При нынешнем темпе это " + k.dnej + " "
+            + window.BALLY.plural(k.dnej, "день", "дня", "дней") + ".";
+      }
+      shEl("shItog").innerHTML = "";
+      shEl("shItog").textContent = txt;
+      shEl("shKupitVse").disabled = !!k.ne_hvataet;
+    }
+
+    /* Витрина */
+    list.innerHTML = "";
+    var est = 0;
+    SHOP.offers.forEach(function (o) {
+      if (o.status !== "активно" || o.kind !== "развлечение") return;
+      list.appendChild(shopCard(o));
+      est++;
+    });
+    if (!est) list.innerHTML = '<div class="sh-pusto">Пока ничего не продаётся.</div>';
+
+    /* Покупки. Оплаченное сверху: родителю это очередь «исполнить». */
+    var zb = shEl("shZakazy");
+    zb.innerHTML = "";
+    var kto = STUDENTS.filter(function (s) { return s.id === sid; })[0];
+    shEl("shZakazyH").textContent = parentMode
+      ? "Покупки · " + (kto ? kto.name : sid)
+      : "Мои покупки";
+
+    var zak = SHOP.orders.filter(function (o) {
+      return o.student === sid && o.status !== "корзина";
+    });
+    var poryadok = { "оплачено": 0, "исполнено": 1, "отменено": 2 };
+    zak.sort(function (a, b) {
+      var d = (poryadok[a.status] || 9) - (poryadok[b.status] || 9);
+      return d !== 0 ? d : b.id - a.id;
+    });
+    if (!zak.length) {
+      zb.innerHTML = '<div class="sh-pusto">Покупок пока нет.</div>';
+    }
+    zak.slice(0, 30).forEach(function (o) {
+      var of = offerOf(o.offer_id);
+      var kogda = o.status === "исполнено" ? o.done_at : o.paid_at;
+      var pod = o.status + (kogda ? " · " + ledDate(kogda) : "") + " · " + valuta(o.currency);
+      var kn = [];
+      if (parentMode && o.status === "оплачено") {
+        kn.push({ text: "исполнено", go: true, fn: function () {
+          shopRpc("ispolnit", { p_order_id: o.id }, "Закрыто");
+        } });
+        kn.push({ text: "отменить", fn: function () {
+          shopRpc("otmenit_zakaz", { p_order_id: o.id, p_reason: null },
+                  "Отменено, баллы вернулись");
+        } });
+      }
+      shopRow(zb, of ? of.title : "предложение " + o.offer_id, pod, o.price, kn);
+    });
+
+    /* Желания */
+    var zh = shEl("shZhel");
+    zh.innerHTML = "";
+    var zhel = SHOP.offers.filter(function (o) { return o.status === "желание"; });
+    if (!zhel.length) {
+      zh.innerHTML = '<div class="sh-pusto">Желаний пока нет.</div>';
+    } else {
+      var grid = document.createElement("div");
+      grid.className = "sh-grid";
+      zhel.forEach(function (o) { grid.appendChild(shopCard(o)); });
+      zh.appendChild(grid);
+    }
+
+    zadRender();
+    zadDnya();
+    dengiRender();
+    itogiRender();
+  }
+
+  /* Купить всё из корзины. Покупки идут по одной: каждая атомарна в базе,
+     и если на последнюю не хватит, остальные уже куплены — это честнее,
+     чем откатывать всё из-за одной позиции. */
+  function shopKupitVse() {
+    var korz = shopKorzina();
+    if (!korz.length) return;
+    var vsego = 0;
+    korz.forEach(function (o) { vsego += Number(o.price) || 0; });
+    ask({ title: "Купить всё из корзины?", lesson: korz.length + " "
+            + window.BALLY.plural(korz.length, "покупка", "покупки", "покупок"),
+          text: "Спишется " + vsego + " "
+            + window.BALLY.plural(vsego, "балл", "балла", "баллов") + ".",
+          go: "Купить всё" },
+        function () { shopKupitVseGo(korz); });
+  }
+
+  function shopKupitVseGo(korz) {
+    var i = 0;
+    function dalee() {
+      if (i >= korz.length) {
+        toast("Куплено: " + korz.length);
+        ledJson = "";
+        shopPull();
+        tokenReady().then(function (t) { if (t) ledPull(t); });
+        return;
+      }
+      var o = korz[i++];
+      tokenReady().then(function (t) {
+        if (!t) return null;
+        return fetch(sb.url + "/rest/v1/rpc/kupit", {
+          method: "POST",
+          headers: sbHeaders(t, { "Content-Type": "application/json" }),
+          body: JSON.stringify({ p_offer_id: o.offer_id, p_currency: o.currency, p_student: sid })
+        });
+      }).then(function (r) {
+        if (!r) return;
+        if (r.ok) { dalee(); return; }
+        return r.json().then(function (e) {
+          toast((e && e.message) ? e.message : "Покупка не прошла");
+          shopPull();
+        }, function () { toast("Покупка не прошла"); });
+      }).catch(function () { toast("Покупка не прошла — проверьте связь"); });
+    }
+    dalee();
+  }
+
+  /* ── Задания от родителя (этап 6) ──
+     Родитель заводит задание в тот же справочник offers (kind = 'задание'),
+     ребёнок берёт его себе и ставит на день. Баллы идут только после приёмки
+     родителем — это условие ТЗ, поэтому все переходы делают функции в базе,
+     а не страница: иначе «взято» можно было бы превратить в «принято».
+
+     Награда запоминается в момент взятия и дальше не меняется, даже если
+     родитель переоценит задание. Принять можно и с другой наградой —
+     сделано наполовину, значит половина баллов. */
+  function zadMoi(d) {
+    return SHOP.orders.filter(function (o) {
+      if (o.student !== sid) return false;
+      if (o.status !== "взято" && o.status !== "сдано" && o.status !== "исполнено") return false;
+      return d ? o.planned_date === d : true;
+    });
+  }
+
+  /* Кнопки задания: что можно сделать из этого состояния и кому. */
+  function zadKnopki(o) {
+    var kn = [], of = offerOf(o.offer_id), name = of ? of.title : "задание";
+    if (o.status === "взято") {
+      kn.push({ text: "сделал", go: true, fn: function () {
+        shopRpc("sdal_zadanie", { p_order_id: o.id }, "Отправлено на проверку");
+      } });
+      kn.push({ text: "отказаться", fn: function () {
+        ask({ title: "Отказаться от задания?", lesson: name,
+              text: "Задание вернётся в список предложенных, баллы не начислятся.",
+              go: "Отказаться" },
+            function () { shopRpc("otkaz_ot_zadaniya", { p_order_id: o.id }, "Отказ принят"); });
+      } });
+    }
+    if (parentMode && (o.status === "взято" || o.status === "сдано")) {
+      /* Поле награды рисуется отдельно, в zadRow: кнопке нужно прочитать
+         введённое значение, а не то, что было при отрисовке. */
+      kn.push({ text: "принять", go: true, pole: true, fn: function (nagr) {
+        shopRpc("prinyat_zadanie", { p_order_id: o.id, p_reward: nagr, p_comment: null },
+                "Принято: " + nagr + " "
+                  + window.BALLY.plural(nagr, "балл", "балла", "баллов"));
+      } });
+    }
+    if (parentMode && o.status === "исполнено") {
+      kn.push({ text: "отменить приёмку", fn: function () {
+        shopRpc("otmenit_zadanie", { p_order_id: o.id, p_reason: null },
+                "Приёмка отменена, баллы сняты");
+      } });
+    }
+    return kn;
+  }
+
+  /* Строка задания. От shopRow отличается полем награды у кнопки «принять». */
+  function zadRow(box, o) {
+    var of = offerOf(o.offer_id);
+    var pod = o.status + (o.planned_date ? " · " + shortHuman(o.planned_date) : "");
+    if (o.status === "исполнено" && o.note) pod += " · " + o.note;
+    var row = document.createElement("div");
+    row.className = "sh-row";
+
+    var nm = document.createElement("div");
+    nm.className = "sh-nm";
+    var b = document.createElement("b");
+    b.textContent = of ? of.title : "задание " + o.offer_id;
+    var s = document.createElement("span");
+    s.textContent = pod;
+    nm.appendChild(b); nm.appendChild(s);
+    row.appendChild(nm);
+
+    var pr = document.createElement("span");
+    pr.className = "sh-pr";
+    pr.textContent = "+" + o.price;
+    row.appendChild(pr);
+
+    zadKnopki(o).forEach(function (k) {
+      var inp = null;
+      if (k.pole) {
+        inp = document.createElement("input");
+        inp.type = "number"; inp.min = "0"; inp.step = "25";
+        inp.className = "sh-cena";
+        inp.value = o.price;
+        row.appendChild(inp);
+      }
+      var kb = document.createElement("button");
+      kb.type = "button";
+      if (k.go) kb.className = "go";
+      kb.textContent = k.text;
+      kb.addEventListener("click", function () {
+        if (inp) {
+          var n = Math.round(Number(inp.value));
+          if (isNaN(n) || n < 0) { toast("Награда — целое число, не меньше нуля"); return; }
+          k.fn(n);
+        } else {
+          k.fn();
+        }
+      });
+      row.appendChild(kb);
+    });
+
+    box.appendChild(row);
+  }
+
+  /* Витрина заданий и «мои задания» — в магазине. */
+  function zadRender() {
+    var box = shEl("shZad");
+    if (!box) return;
+    box.innerHTML = "";
+    shEl("shZadNew").hidden = !parentMode;
+
+    var est = 0;
+    SHOP.offers.forEach(function (o) {
+      if (o.kind !== "задание" || o.status !== "активно") return;
+      est++;
+      var card = document.createElement("div");
+      card.className = "sh-card";
+
+      var t = document.createElement("div");
+      t.className = "sh-t"; t.textContent = o.title;
+      card.appendChild(t);
+      if (o.descr) {
+        var d = document.createElement("div");
+        d.className = "sh-d"; d.textContent = o.descr;
+        card.appendChild(d);
+      }
+      var meta = document.createElement("div");
+      meta.className = "sh-meta";
+      var tg = document.createElement("span");
+      tg.className = "sh-tag";
+      tg.textContent = "+" + (o.reward_task || 0) + " за задания";
+      meta.appendChild(tg);
+      card.appendChild(meta);
+
+      var buy = document.createElement("div");
+      buy.className = "sh-buy";
+      /* День выбирает ребёнок: это его план, а не распоряжение родителя. */
+      var den = document.createElement("input");
+      den.type = "date";
+      den.className = "sh-cena";
+      den.style.width = "140px";
+      den.value = realToday();
+      buy.appendChild(den);
+
+      var vz = document.createElement("button");
+      vz.type = "button"; vz.className = "pay"; vz.textContent = "взять";
+      vz.addEventListener("click", function () {
+        if (!den.value) { toast("Выберите день"); return; }
+        shopRpc("vzyat_zadanie",
+                { p_offer_id: o.id, p_date: den.value, p_student: sid },
+                "Взято на " + shortHuman(den.value));
+      });
+      buy.appendChild(vz);
+
+      if (parentMode) {
+        var ar = document.createElement("button");
+        ar.type = "button"; ar.textContent = "в архив";
+        ar.addEventListener("click", function () {
+          shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
+            method: "PATCH", body: JSON.stringify({ status: "архив" })
+          }, "Убрано в архив");
+        });
+        buy.appendChild(ar);
+      }
+      card.appendChild(buy);
+      box.appendChild(card);
+    });
+    if (!est) box.innerHTML = '<div class="sh-pusto">Заданий пока нет.</div>';
+
+    var moi = shEl("shMoiZad"), kto = STUDENTS.filter(function (s) { return s.id === sid; })[0];
+    shEl("shMoiZadH").textContent = parentMode
+      ? "Задания · " + (kto ? kto.name : sid) : "Мои задания";
+    moi.innerHTML = "";
+    var mz = zadMoi(null);
+    var por = { "сдано": 0, "взято": 1, "исполнено": 2 };
+    mz.sort(function (a, b) {
+      var d = (por[a.status] || 9) - (por[b.status] || 9);
+      return d !== 0 ? d : String(a.planned_date) < String(b.planned_date) ? 1 : -1;
+    });
+    if (!mz.length) moi.innerHTML = '<div class="sh-pusto">Взятых заданий нет.</div>';
+    mz.slice(0, 40).forEach(function (o) { zadRow(moi, o); });
+  }
+
+  /* Задания выбранного дня — в трекере, отдельной группой. В долги
+     и в прогресс дня они не входят: «день без долгов» про учёбу. */
+  function zadDnya() {
+    var g = document.getElementById("zadGroup");
+    if (!g) return;
+    var spisok = shopOk ? zadMoi(today) : [];
+    g.hidden = !spisok.length;
+    if (!spisok.length) return;
+    var gotovo = 0;
+    spisok.forEach(function (o) { if (o.status === "исполнено") gotovo++; });
+    document.getElementById("zadMeta").textContent =
+      gotovo + " из " + spisok.length + " принято";
+    var box = document.getElementById("zadList");
+    box.innerHTML = "";
+    spisok.forEach(function (o) { zadRow(box, o); });
+  }
+
+  /* ── Деньги: заявка на вывод и итоги месяца (этап 7) ──
+     Курс 1:1, недельный лимит 1000 ₽ на ребёнка. Лимит проверяет база
+     в момент заявки, но остаток показывается здесь, рядом с кнопкой:
+     заявка, отклонённая «неожиданно», выглядит как произвол.
+
+     Баллы списываются сразу при заявке, а не при выплате: иначе одни
+     и те же баллы можно заявить дважды и ещё потратить в магазине. Отказ
+     возвращает их встречной записью. */
+  function dengiRender() {
+    var box = shEl("shVyvody"), lim = shEl("shDengiLim");
+    if (!box || !lim) return;
+
+    /* Таблицы payouts может не быть, если этап 7 ещё не выкачен. */
+    if (!SHOP.payouts) {
+      lim.textContent = "Вывод в рубли пока не включён.";
+      box.innerHTML = "";
+      shEl("shRub").disabled = true;
+      shEl("shRubGo").disabled = true;
+      return;
+    }
+    shEl("shRub").disabled = false;
+    shEl("shRubGo").disabled = false;
+
+    var moi = SHOP.payouts.filter(function (p) { return p.student === sid; });
+    var ost = window.BALLY.limitOstatok(moi, { today: realToday() });
+    lim.textContent = "Курс один к одному: 1 балл за учёбу — 1 рубль. "
+      + "На этой неделе можно вывести ещё " + ost + " "
+      + window.BALLY.plural(ost, "рубль", "рубля", "рублей")
+      + ". Доступно баллов: " + BAL.study + ".";
+
+    box.innerHTML = "";
+    if (!moi.length) {
+      box.innerHTML = '<div class="sh-pusto">Заявок пока не было.</div>';
+      return;
+    }
+    var por = { "ждёт": 0, "выплачено": 1, "отклонено": 2 };
+    moi.slice(0).sort(function (a, b) {
+      var d = (por[a.status] || 9) - (por[b.status] || 9);
+      return d !== 0 ? d : b.id - a.id;
+    }).slice(0, 20).forEach(function (p) {
+      var kogda = p.paid_at || p.created_at;
+      var pod = p.status + (kogda ? " · " + ledDate(kogda) : "")
+        + (p.note ? " · " + p.note : "");
+      var kn = [];
+      if (parentMode && p.status === "ждёт") {
+        kn.push({ text: "выплачено", go: true, fn: function () {
+          ask({ title: "Деньги переведены?", lesson: p.rub + " ₽",
+                text: "Отметка означает, что деньги уже у ребёнка. Баллы списаны при заявке.",
+                go: "Отметить" },
+              function () { shopRpc("vyplatit", { p_payout_id: p.id, p_note: null }, "Отмечено"); });
+        } });
+        kn.push({ text: "отклонить", fn: function () {
+          shopRpc("otklonit_vyvod", { p_payout_id: p.id, p_reason: null },
+                  "Отклонено, баллы вернулись");
+        } });
+      }
+      shopRow(box, p.rub + " ₽", pod, null, kn);
+    });
+  }
+
+  /* Отчёт за месяц. Месяцы собираются из журнала, считает их bally.js. */
+  var shMesVybran = "";
+
+  function mesHuman(m) {
+    var p = String(m).split("-");
+    if (p.length < 2) return m;
+    return MONTHS[+p[1] - 1].replace(/я$/, "ь").replace(/а$/, "") + " " + p[0];
+  }
+
+  function itogiRender() {
+    var sel = shEl("shMes"), box = shEl("shItogi");
+    if (!sel || !box) return;
+
+    var mes = {}, spisok = [];
+    LED.forEach(function (r) {
+      var m = String(r.created_at || "").slice(0, 7);
+      if (m && !mes[m]) { mes[m] = true; spisok.push(m); }
+    });
+    spisok.sort().reverse();
+    if (!spisok.length) {
+      sel.innerHTML = "";
+      box.innerHTML = '<div class="sh-pusto">Пока нечего считать: журнал пуст.</div>';
+      return;
+    }
+    if (!shMesVybran || !mes[shMesVybran]) shMesVybran = spisok[0];
+
+    sel.innerHTML = "";
+    spisok.forEach(function (m) {
+      var o = document.createElement("option");
+      o.value = m; o.textContent = mesHuman(m);
+      if (m === shMesVybran) o.selected = true;
+      sel.appendChild(o);
+    });
+
+    var u = window.BALLY.itogiMesyaca(LED, { month: shMesVybran, currency: "study" });
+    var z = window.BALLY.itogiMesyaca(LED, { month: shMesVybran, currency: "task" });
+
+    box.innerHTML = "";
+    shopRow(box, "Заработано за учёбу", "всё начисленное за месяц", u.zarabotano, []);
+    shopRow(box, "Потрачено и выведено", "покупки, штрафы, заявки на вывод",
+            u.potracheno, []);
+    shopRow(box, "Итог за месяц", "сколько прибавилось к балансу", u.itog, []);
+    if (u.vyvedeno) {
+      shopRow(box, "Выведено деньгами", "по курсу один к одному",
+              u.vyvedeno + " ₽", []);
+    }
+    u.po.forEach(function (i) {
+      shopRow(box, i.nazvanie, "источник баллов", i.summa, []);
+    });
+    if (z.zarabotano || z.potracheno) {
+      shopRow(box, "Баллы за задания", "заработано за месяц", z.zarabotano, []);
+      if (z.potracheno) {
+        shopRow(box, "Потрачено баллов заданий", "покупки в магазине", z.potracheno, []);
+      }
+    }
+  }
+
+  /* ── Переключение экранов ── */
+  function shopShow(on) {
+    shopOn = !!on;
+    shEl("shop").hidden = !shopOn;
+    document.body.classList.toggle("shop-on", shopOn);
+    var b = document.getElementById("shopBtn");
+    if (b) b.textContent = shopOn ? "Трекер" : "Магазин";
+    if (shopOn) {
+      shopPull();
+      /* Магазину нужен журнал: по нему считается темп для «при нынешнем
+         темпе это 4 дня». В опросе журнал не грузится — он выбирается
+         целиком и только когда нужен, то есть сейчас. */
+      ledFull();
+    }
+  }
+
+  (function () {
+    var b = document.getElementById("shopBtn");
+    if (b) b.addEventListener("click", function () { shopShow(!shopOn); });
+    if (shEl("shKupitVse")) shEl("shKupitVse").addEventListener("click", shopKupitVse);
+    if (shEl("shRubGo")) shEl("shRubGo").addEventListener("click", function () {
+      var n = Math.round(Number(shEl("shRub").value));
+      if (!n || isNaN(n) || n <= 0) { toast("Введите сумму в рублях"); return; }
+      if (n > BAL.study) { toast("Баллов меньше: есть " + BAL.study); return; }
+      ask({ title: "Заявка на вывод?", lesson: n + " ₽",
+            text: "Спишется " + n + " " + window.BALLY.plural(n, "балл", "балла", "баллов")
+                  + " за учёбу. Родитель переведёт деньги и отметит выплату.",
+            go: "Оставить заявку" },
+          function () {
+            shopRpc("zayavka_na_vyvod", { p_rub: n, p_student: sid },
+                    "Заявка оставлена");
+            shEl("shRub").value = "";
+          });
+    });
+    if (shEl("shMes")) shEl("shMes").addEventListener("change", function () {
+      shMesVybran = shEl("shMes").value;
+      itogiRender();
+    });
+    if (shEl("shZadAdd")) shEl("shZadAdd").addEventListener("click", function () {
+      var txt = shEl("shZadTxt").value.trim();
+      var n = Math.round(Number(shEl("shZadNagr").value));
+      if (!txt) { toast("Напишите, что сделать"); return; }
+      if (!n || isNaN(n) || n < 0) { toast("Нужна награда в баллах"); return; }
+      shopReq(sb.url + "/rest/v1/offers", {
+        method: "POST",
+        body: JSON.stringify([{ title: txt, kind: "задание", reward_task: n,
+                                status: "активно", repeatable: true }])
+      }, "Задание добавлено");
+      shEl("shZadTxt").value = ""; shEl("shZadNagr").value = "";
+    });
+    if (shEl("shZhelAdd")) shEl("shZhelAdd").addEventListener("click", function () {
+      var txt = shEl("shZhelTxt").value.trim();
+      if (!txt) { toast("Напишите, чего хочется"); return; }
+      shopReq(sb.url + "/rest/v1/offers", {
+        method: "POST",
+        body: JSON.stringify([{ title: txt, status: "желание", kind: "развлечение",
+                                student_code: sid }])
+      }, "Желание добавлено");
+      shEl("shZhelTxt").value = "";
+    });
+    if (location.hash === "#magazin") setTimeout(function () { shopShow(true); }, 400);
+    window.addEventListener("hashchange", function () {
+      if (location.hash === "#magazin") shopShow(true);
+    });
+  })();
+
   /* ── Хранилище ──
      Три режима, выбираются сами:
        1. Supabase — если страница собрана с настройками (веб-версия)
@@ -2580,6 +3649,14 @@
         tariffsAsked = true;
         window.BALLY.fetchTariffs(CFG, t).then(function (ok) { if (ok) render(); });
       }
+      /* Магазин спрашиваем здесь, а не при запуске опроса: там токена может
+         ещё не быть, и запрос молча отвалится — а вместе с ним пропадут
+         задания этого дня, которые трекер показывает под уроками.
+         Дальше магазин обновляется раз в минуту, он меняется редко. */
+      if (!shopAsked) {
+        shopAsked = true;
+        shopPull();
+      }
       return fetch(sbRow() + "&select=marks", { headers: sbHeaders(t, null) })
         .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
         .then(function (rows) {
@@ -2614,9 +3691,13 @@
       /* Журнал — величина ученика, а не страницы: при смене ленты он должен
          обнулиться, иначе на чужом балансе мелькнёт предыдущий. */
       LED = []; BAL = { study: 0, task: 0 }; PAID = {}; ledJson = ""; LEDFRESH = false;
+      /* Магазин тоже чужой: корзина и покупки у каждого свои. */
+      SHOP = { offers: [], orders: [], payouts: null }; shopOk = false; shopAsked = false;
       pull(true);
       pullEdits();
       poll = setInterval(function () { if (!document.hidden) { pull(false); pullEdits(); } }, 12000);
+      if (shopPoll) clearInterval(shopPoll);
+      shopPoll = setInterval(function () { if (!document.hidden) shopPull(); }, 60000);
       return;
     }
     if (db) {
@@ -2949,6 +4030,10 @@
     /* Баллы: баланс, долги и — у родителя — сколько дней ждёт начисления.
        Число долгов берём отсюда же, уже посчитанное. */
     walRender(debts.length);
+
+    /* Задания, взятые на этот день, — отдельной группой под уроками.
+       В прогресс и долги они не входят: «день без долгов» про учёбу. */
+    zadDnya();
 
     /* прогресс: пройдено от запланированного по сегодняшний день включительно */
     document.getElementById("progBar").style.width = planned ? Math.round(done / planned * 100) + "%" : "0";
