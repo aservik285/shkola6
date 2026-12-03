@@ -295,6 +295,24 @@
     border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
   .sh-card button.pay.nedostup{background:var(--sheet-2);border-color:var(--line);
     color:var(--muted);cursor:default}
+  /* «Убрать» стоит рядом с «купить», поэтому отличается цветом: промах
+     по ней — потерянное предложение, а не лишняя покупка. */
+  .sh-card button.del{color:var(--red);border-color:var(--red)}
+
+  /* Окно правки предложения: поля в столбик, две цены рядом. */
+  .of-dlg{max-width:min(520px,calc(100vw - 32px))}
+  .of-dlg #ofWhat{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+  .of-dlg .of-f{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
+  .of-dlg .of-f span{font-size:11px;font-weight:700;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--muted)}
+  .of-dlg .of-f input{font:14px/1.35 inherit;padding:9px 10px;min-height:40px;
+    border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
+  .of-dlg .of-dve{display:flex;gap:10px}
+  .of-dlg .of-dve .of-f{flex:1;min-width:0}
+  .of-dlg .of-ch{display:flex;gap:8px;align-items:flex-start;font-size:13px;
+    line-height:1.4;color:var(--ink-2);margin-bottom:8px}
+  .of-dlg #ofSave{background:var(--green);border-color:var(--green);color:#fff}
+  @media (max-width:420px){ .of-dlg .of-dve{flex-direction:column;gap:0} }
 
   .sh-row{display:flex;gap:8px;align-items:center;justify-content:space-between;
     padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.35}
@@ -307,6 +325,7 @@
     border:1px solid var(--rule);border-radius:7px;background:var(--sheet-2);
     color:var(--ink);cursor:pointer;min-height:0}
   .sh-row button.go{background:var(--green);border-color:var(--green);color:#fff}
+  .sh-row button.del{color:var(--red);border-color:var(--red)}
 
   .sh-itog{font-size:13px;line-height:1.5;color:var(--ink-2);margin:8px 0 0}
   .sh-itog b{color:var(--ink)}
@@ -564,6 +583,48 @@
     </form>
   </dialog>
 
+  <!-- Правка предложения магазина. Открывается кнопкой «править» на карточке
+       и только в родительском режиме. Цена — две суммы: покупка списывает
+       и учебные баллы, и баллы за задания, поэтому цен всегда две. У задания
+       вместо цены награда. -->
+  <dialog id="ofDlg" class="pm-dlg of-dlg">
+    <form id="ofForm" method="dialog">
+      <h3 id="ofHead">Правка предложения</h3>
+      <p id="ofWhat"></p>
+
+      <label class="of-f"><span>Название</span>
+        <input type="text" id="ofTitle" maxlength="80"></label>
+      <label class="of-f"><span>Описание</span>
+        <input type="text" id="ofDescr" maxlength="120" placeholder="можно оставить пустым"></label>
+
+      <div class="of-dve" id="ofCeny">
+        <label class="of-f"><span>Цена: баллов за учёбу</span>
+          <input type="number" id="ofStudy" min="0" step="50"></label>
+        <label class="of-f"><span>Цена: баллов за задания</span>
+          <input type="number" id="ofTask" min="0" step="50"></label>
+      </div>
+
+      <label class="of-f" id="ofNagrBox" hidden><span>Награда за задание</span>
+        <input type="number" id="ofNagr" min="0" step="25"></label>
+
+      <label class="of-ch"><input type="checkbox" id="ofRaz">
+        разовое: уходит из продажи сразу при покупке</label>
+      <label class="of-ch"><input type="checkbox" id="ofEach">
+        каждый платит за себя</label>
+
+      <p class="tf-rule">Покупка списывает обе суммы сразу: чтобы купить,
+         должно хватать и учебных баллов, и баллов за задания. Ноль в одном
+         из полей — эта часть цены не нужна. Уже оплаченные заказы новая цена
+         не пересчитывает.</p>
+      <div class="tf-err" id="ofErr" hidden></div>
+
+      <div class="acts">
+        <button type="button" id="ofSave">Сохранить</button>
+        <button type="submit" id="ofClose">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Пока не вошли, база отметок недоступна, и показывать «долги» нельзя:
        пустые отметки выглядят как полный провал по всем предметам. -->
   <div class="needlogin" id="needLogin" hidden>
@@ -671,6 +732,15 @@
         <input type="text" id="shZhelTxt" maxlength="80" placeholder="Например: поход в кино с другом">
         <button type="button" id="shZhelAdd">Добавить желание</button>
       </div>
+    </div>
+
+    <!-- Архив предложений — только в родительском режиме. Сюда попадает
+         то, что убрали кнопкой «в архив», и то, что удалить нельзя: по нему
+         уже покупали, а стирать историю покупок мы не станем. Отсюда
+         предложение возвращают в продажу или убирают совсем. -->
+    <div class="sh-box" id="shArhBox" hidden>
+      <h2>Архив предложений</h2>
+      <div id="shArh"></div>
     </div>
   </div>
 
@@ -1332,18 +1402,62 @@
     return Math.ceil(nuzhno / vDen);
   }
 
-  /* Корзина целиком: сумма, чего не хватает, за сколько дней накопится. */
+  /* Корзина целиком. Цена предложения — пара сумм: учебные баллы и баллы
+     за задания (решение родителя 3 декабря 2026 года). Хватать должно обоих
+     видов, поэтому и считаем по каждому отдельно, а «не хватает» и срок
+     сводим вместе: ребёнку нужен один ответ — когда можно покупать.
+
+     items — позиции с price_study / price_task (строка корзины или само
+     предложение). Старая форма (price + o.currency) тоже понимается: так
+     считаются заказы, созданные до перехода на две валюты.
+
+     o.balanceStudy, o.balanceTask — балансы; o.rows — журнал для темпа,
+     либо готовый темп o.tempStudy / o.tempTask. */
   function korzina(items, o) {
     o = o || {};
-    var cur = o.currency || "study";
-    var summa = 0;
-    (items || []).forEach(function (it) { summa += Number(it.price) || 0; });
-    var est = Number(o.balance) || 0;
-    var ne_hvataet = Math.max(0, summa - est);
-    var vDen = (o.rows === undefined) ? (Number(o.temp) || 0)
-                                     : tempBallov(o.rows, { currency: cur, today: o.today, dnej: o.dnej });
-    return { summa: summa, balance: est, ne_hvataet: ne_hvataet,
-             temp: vDen, dnej: dnejDoCeli(ne_hvataet, vDen) };
+    var sStudy = 0, sTask = 0;
+    (items || []).forEach(function (it) {
+      var cs = num(it.price_study), ct = num(it.price_task);
+      if (cs === null && ct === null) {
+        /* Старая запись: одна цена и валюта у корзины целиком. */
+        var p = Number(it.price) || 0;
+        if ((it.currency || o.currency || "study") === "task") ct = p; else cs = p;
+      }
+      sStudy += Number(cs) || 0;
+      sTask  += Number(ct) || 0;
+    });
+
+    function storona(summa, est, temp) {
+      est = Number(est) || 0;
+      var ne = Math.max(0, summa - est);
+      return { summa: summa, balance: est, ne_hvataet: ne,
+               temp: temp, dnej: dnejDoCeli(ne, temp) };
+    }
+    var tStudy = (o.rows === undefined)
+      ? (Number(o.tempStudy) || 0)
+      : tempBallov(o.rows, { currency: "study", today: o.today, dnej: o.dnej });
+    var tTask = (o.rows === undefined)
+      ? (Number(o.tempTask) || 0)
+      : tempBallov(o.rows, { currency: "task", today: o.today, dnej: o.dnej });
+
+    var st = storona(sStudy, o.balanceStudy, tStudy);
+    var ta = storona(sTask, o.balanceTask, tTask);
+
+    /* Срок — по той валюте, которая подойдёт позже: раньше купить не выйдет.
+       Если по одной из них копить нечем, честного срока нет вовсе. */
+    var dnej = 0;
+    if (st.ne_hvataet || ta.ne_hvataet) {
+      if ((st.ne_hvataet && st.dnej === null) || (ta.ne_hvataet && ta.dnej === null)) {
+        dnej = null;
+      } else {
+        dnej = Math.max(st.ne_hvataet ? st.dnej : 0, ta.ne_hvataet ? ta.dnej : 0);
+      }
+    }
+    return { study: st, task: ta,
+             summa: sStudy + sTask,
+             ne_hvataet: st.ne_hvataet + ta.ne_hvataet,
+             hvataet: !st.ne_hvataet && !ta.ne_hvataet,
+             dnej: dnej };
   }
 
   /* ── Деньги: недельный лимит и итоги месяца ──
@@ -2857,7 +2971,13 @@
         : null);
       return fetch(url, opt).then(function (r) {
         if (r.ok) {
-          if (okText) toast(okText);
+          /* okText может быть функцией: тогда подпись берём из ответа базы.
+             Так удаление предложения честно говорит, удалено оно или ушло
+             в архив — решает это база, а не страница. */
+          if (typeof okText === "function") {
+            r.json().then(function (d) { toast(okText(d) || "Готово"); },
+                          function () { toast("Готово"); });
+          } else if (okText) { toast(okText); }
           ledJson = "";
           shopPull();
           /* Задания видны и в трекере, отдельной группой дня — обновим его. */
@@ -2887,7 +3007,154 @@
     SHOP.offers.forEach(function (o) { if (o.id === id) out = o; });
     return out;
   }
-  function shopCena(o, cur) { return cur === "task" ? o.price_task : o.price_study; }
+
+  /* ── Убрать предложение (только родитель) ──
+     Спрашиваем всегда: кнопка стоит рядом с «купить», а промах по ней
+     у ребёнка на глазах выглядит как «магазин сломался». Что случится
+     с предложением, решает база: без заказов — удалит, с заказами —
+     уведёт в архив, чтобы покупки и журнал остались объяснимыми. */
+  function shopUdalit(o) {
+    ask({ title: "Убрать из магазина?", lesson: o.title,
+          text: "Если по нему ещё не покупали — предложение удалится насовсем."
+                + " Если покупали — уйдёт в архив, а покупки останутся.",
+          go: "Убрать" },
+        function () {
+          shopRpc("udalit_predlozhenie", { p_offer_id: o.id },
+                  function (d) { return typeof d === "string" ? d : "Убрано"; });
+        });
+  }
+
+  /* Кнопка «убрать» для карточки или строки. */
+  function shopDelBtn(o) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "del"; b.textContent = "убрать";
+    b.addEventListener("click", function () { shopUdalit(o); });
+    return b;
+  }
+
+  /* ── Цена в двух валютах ──
+     Решение родителя 3 декабря 2026 года: за покупку платят и учебными
+     баллами, и баллами за задания сразу, и хватать должно обоих. Поэтому
+     цена — всегда пара чисел; ноль в одной части значит «эта часть не нужна». */
+  function shopPara(o) {
+    return { s: Math.max(0, Math.round(Number(o.price_study) || 0)),
+             t: Math.max(0, Math.round(Number(o.price_task) || 0)) };
+  }
+  function shopCenaText(cs, ct) {
+    if (cs && ct) return cs + " за учёбу и " + ct + " за задания";
+    if (ct) return ct + " за задания";
+    return cs + " за учёбу";
+  }
+  /* Чего и сколько не достаёт — обе нехватки сразу: добирать по одной,
+     узнавая о второй потом, обидно. */
+  function shopNehvatka(cs, ct) {
+    var t = [];
+    if (BAL.study < cs) t.push((cs - BAL.study) + " за учёбу");
+    if (BAL.task < ct) t.push((ct - BAL.task) + " за задания");
+    return t.join(" и ");
+  }
+  function korzNehvatka(k) {
+    var t = [];
+    if (k.study.ne_hvataet) t.push(k.study.ne_hvataet + " за учёбу");
+    if (k.task.ne_hvataet) t.push(k.task.ne_hvataet + " за задания");
+    return t.join(" и ");
+  }
+
+  /* ── Правка предложения (только родитель) ──
+     Название, описание, обе цены (у задания — награда) и две пометки.
+     Статус здесь не трогаем, кроме одного случая: назначил цену желанию —
+     значит оно в продаже, отдельно нажимать «в продажу» не нужно. */
+  var ofDlg = document.getElementById("ofDlg");
+  var ofId = null;
+  function ofEl(n) { return document.getElementById(n); }
+
+  function ofCeloe(v) {
+    var s = String(v === null || v === undefined ? "" : v).trim();
+    if (!s) return 0;
+    var n = Number(s);
+    if (isNaN(n) || n < 0 || Math.round(n) !== n) return null;
+    return n;
+  }
+  function ofOshibka(text) {
+    var e = ofEl("ofErr");
+    if (!e) return;
+    e.textContent = text || "";
+    e.hidden = !text;
+  }
+
+  function ofOpen(o) {
+    if (!ofDlg || !ofDlg.showModal) { toast("Правка в этом браузере недоступна"); return; }
+    ofId = o.id;
+    var zad = o.kind === "задание";
+    ofEl("ofHead").textContent = zad ? "Правка задания" : "Правка предложения";
+    ofEl("ofWhat").textContent = (zad ? "Задание" : "Предложение") + " № " + o.id
+      + " · " + o.status + (o.updated_at ? " · правили " + ledDate(o.updated_at) : "");
+    ofEl("ofTitle").value = o.title || "";
+    ofEl("ofDescr").value = o.descr || "";
+    var p = shopPara(o);
+    ofEl("ofStudy").value = p.s;
+    ofEl("ofTask").value = p.t;
+    ofEl("ofNagr").value = (o.reward_task === null || o.reward_task === undefined)
+      ? "" : o.reward_task;
+    ofEl("ofCeny").hidden = zad;
+    ofEl("ofNagrBox").hidden = !zad;
+    ofEl("ofRaz").checked = !o.repeatable;
+    ofEl("ofEach").checked = !!o.each_pays;
+    ofOshibka("");
+    if (!ofDlg.open) ofDlg.showModal();
+  }
+
+  function ofSave() {
+    var o = offerOf(ofId);
+    if (!o) { ofOshibka("Предложение не найдено: закройте окно и обновите страницу."); return; }
+    var name = ofEl("ofTitle").value.trim();
+    if (!name) { ofOshibka("Нужно название."); return; }
+    var body = { title: name,
+                 descr: ofEl("ofDescr").value.trim() || null,
+                 repeatable: !ofEl("ofRaz").checked,
+                 each_pays: !!ofEl("ofEach").checked };
+    if (o.kind === "задание") {
+      var n = ofCeloe(ofEl("ofNagr").value);
+      if (n === null || n <= 0) { ofOshibka("Награда — целое число больше нуля."); return; }
+      body.reward_task = n;
+    } else {
+      var cs = ofCeloe(ofEl("ofStudy").value), ct = ofCeloe(ofEl("ofTask").value);
+      if (cs === null || ct === null) {
+        ofOshibka("Цены — целые числа, не меньше нуля. Пустое поле считается нулём.");
+        return;
+      }
+      if (o.status !== "желание" && cs + ct <= 0) {
+        ofOshibka("Хотя бы одна часть цены должна быть больше нуля — иначе купить нельзя.");
+        return;
+      }
+      body.price_study = cs;
+      body.price_task = ct;
+      if (o.status === "желание" && cs + ct > 0) body.status = "активно";
+    }
+    shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id,
+            { method: "PATCH", body: JSON.stringify(body) }, "Сохранено: " + name);
+    ofDlg.close("");
+  }
+
+  function shopEditBtn(o) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = "править";
+    b.addEventListener("click", function () { ofOpen(o); });
+    return b;
+  }
+
+  /* Вернуть из архива: развлечение с ценой — снова в продажу, без цены —
+     в желания, задание — в продажу. Статус один, менять его родителю
+     разрешено политикой offers_parent. */
+  function shopVernut(o) {
+    var st = o.kind === "задание" ? "активно"
+      : ((o.price_study === null || o.price_study === undefined)
+         && (o.price_task === null || o.price_task === undefined))
+        ? "желание" : "активно";
+    shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
+      method: "PATCH", body: JSON.stringify({ status: st })
+    }, st === "желание" ? "Вернулось в желания" : "Снова в продаже");
+  }
 
   /* ── Витрина ── */
   function shopCard(o) {
@@ -2904,6 +3171,7 @@
       card.appendChild(d);
     }
 
+    var p = shopPara(o);
     var meta = document.createElement("div");
     meta.className = "sh-meta";
     function tag(text) {
@@ -2911,6 +3179,9 @@
       s.className = "sh-tag"; s.textContent = text;
       meta.appendChild(s);
     }
+    /* Цена — обе части разом, и видна до нажатия: ребёнок должен понимать,
+       что одной учёбой тут не обойтись. */
+    if (o.status !== "желание") tag("цена: " + shopCenaText(p.s, p.t));
     if (!o.repeatable) tag("разовое");
     if (o.each_pays) tag("каждый платит за себя");
     if (o.status === "желание") tag("желание · цены пока нет");
@@ -2920,66 +3191,70 @@
     buy.className = "sh-buy";
 
     if (o.status === "активно") {
-      [["study", "за учёбу", BAL.study], ["task", "за задания", BAL.task]].forEach(function (v) {
-        var cena = shopCena(o, v[0]);
-        if (cena === null || cena === undefined) return;
-        var hvatit = v[2] >= cena;
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "pay" + (hvatit ? "" : " nedostup");
-        b.textContent = cena + " " + v[1];
-        b.addEventListener("click", function () {
-          if (!hvatit) {
-            toast("Не хватает " + (cena - v[2]) + " "
-              + window.BALLY.plural(cena - v[2], "балла", "баллов", "баллов"));
-            return;
-          }
-          /* Спрашиваем всегда: промах по карточке стоит баллов, а они
-             копились неделю. */
-          ask({ title: "Купить?", lesson: o.title,
-                text: "Спишется " + cena + " " + window.BALLY.plural(cena, "балл", "балла", "баллов")
-                      + " " + valuta(v[0]) + ". Останется " + (v[2] - cena) + ".",
-                go: "Купить" },
-              function () {
-                shopRpc("kupit", { p_offer_id: o.id, p_currency: v[0], p_student: sid },
-                        "Куплено: " + o.title);
-              });
-        });
-        buy.appendChild(b);
+      var hvatit = BAL.study >= p.s && BAL.task >= p.t;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "pay" + (hvatit ? "" : " nedostup");
+      b.textContent = "купить";
+      b.addEventListener("click", function () {
+        if (!hvatit) { toast("Не хватает " + shopNehvatka(p.s, p.t)); return; }
+        /* Спрашиваем всегда: промах по карточке стоит баллов, а они
+           копились неделю. */
+        ask({ title: "Купить?", lesson: o.title,
+              text: "Спишется " + shopCenaText(p.s, p.t) + ". Останется "
+                    + (BAL.study - p.s) + " за учёбу и "
+                    + (BAL.task - p.t) + " за задания.",
+              go: "Купить" },
+            function () {
+              shopRpc("kupit", { p_offer_id: o.id, p_student: sid },
+                      "Куплено: " + o.title);
+            });
       });
+      buy.appendChild(b);
 
       var vk = document.createElement("button");
       vk.type = "button"; vk.textContent = "в корзину";
       vk.addEventListener("click", function () {
-        var cena = shopCena(o, "study");
-        var cur = "study";
-        if (cena === null || cena === undefined) { cena = shopCena(o, "task"); cur = "task"; }
+        /* Валюты у строки корзины больше нет: цена целиком берётся
+           из предложения в момент покупки. Суммы пишем для наглядности. */
         shopReq(sb.url + "/rest/v1/orders", {
           method: "POST",
-          body: JSON.stringify([{ student: sid, offer_id: o.id, currency: cur,
-                                  price: cena, status: "корзина" }])
+          body: JSON.stringify([{ student: sid, offer_id: o.id,
+                                  price: p.s + p.t, pay_study: p.s, pay_task: p.t,
+                                  status: "корзина" }])
         }, "В корзине: " + o.title);
       });
       buy.appendChild(vk);
     }
 
-    /* Желание: родитель ставит цену или отправляет в архив. */
+    /* Желание: родитель назначает обе цены или отправляет в архив.
+       Два поля, а не одно: баллы за учёбу и за задания назначаются
+       отдельно (просьба родителя 3 декабря 2026 года). */
     if (o.status === "желание" && parentMode) {
-      var inp = document.createElement("input");
-      inp.type = "number"; inp.min = "0"; inp.step = "50";
-      inp.placeholder = "цена";
-      inp.className = "sh-cena";
-      buy.appendChild(inp);
+      var inpS = document.createElement("input");
+      inpS.type = "number"; inpS.min = "0"; inpS.step = "50";
+      inpS.placeholder = "за учёбу"; inpS.title = "Цена в баллах за учёбу";
+      inpS.className = "sh-cena";
+      buy.appendChild(inpS);
+
+      var inpT = document.createElement("input");
+      inpT.type = "number"; inpT.min = "0"; inpT.step = "50";
+      inpT.placeholder = "за задания"; inpT.title = "Цена в баллах за задания";
+      inpT.className = "sh-cena";
+      buy.appendChild(inpT);
 
       var ok = document.createElement("button");
       ok.type = "button"; ok.className = "pay"; ok.textContent = "в продажу";
       ok.addEventListener("click", function () {
-        var n = Math.round(Number(inp.value));
-        if (!n || isNaN(n) || n < 0) { toast("Нужна цена"); return; }
+        var cs = ofCeloe(inpS.value), ct = ofCeloe(inpT.value);
+        if (cs === null || ct === null) {
+          toast("Цены — целые числа, не меньше нуля"); return;
+        }
+        if (cs + ct <= 0) { toast("Нужна цена хотя бы в одних баллах"); return; }
         shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
           method: "PATCH",
-          body: JSON.stringify({ price_study: n, price_task: n, status: "активно" })
-        }, "«" + o.title + "» в продаже");
+          body: JSON.stringify({ price_study: cs, price_task: ct, status: "активно" })
+        }, "«" + o.title + "» в продаже: " + shopCenaText(cs, ct));
       });
       buy.appendChild(ok);
 
@@ -2992,6 +3267,11 @@
       });
       buy.appendChild(ar);
     }
+
+    /* Править и убирать можно и то, что продаётся, и желание: родителю
+       не нужно сначала архивировать, чтобы потом удалить. */
+    if (parentMode) buy.appendChild(shopEditBtn(o));
+    if (parentMode) buy.appendChild(shopDelBtn(o));
 
     card.appendChild(buy);
     return card;
@@ -3017,6 +3297,7 @@
       var kb = document.createElement("button");
       kb.type = "button";
       if (k.go) kb.className = "go";
+      if (k.del) kb.className = "del";
       kb.textContent = k.text;
       kb.addEventListener("click", k.fn);
       row.appendChild(kb);
@@ -3047,27 +3328,35 @@
     kbox.innerHTML = "";
     shEl("shKorzBox").hidden = !korz.length;
     if (korz.length) {
+      /* Цены берём из предложения, а не из строки корзины: родитель мог
+         переоценить его, пока корзина лежала, и платить придётся по новой
+         цене — её и показываем. */
+      var pozicii = [];
       korz.forEach(function (o) {
         var of = offerOf(o.offer_id);
+        var p = of ? shopPara(of)
+                   : { s: Number(o.pay_study) || 0, t: Number(o.pay_task) || 0 };
+        pozicii.push({ price_study: p.s, price_task: p.t });
         shopRow(kbox, of ? of.title : "предложение " + o.offer_id,
-                valuta(o.currency), o.price,
+                shopCenaText(p.s, p.t), p.s + p.t,
                 [{ text: "убрать", fn: function () {
                   shopReq(sb.url + "/rest/v1/orders?id=eq." + o.id,
                           { method: "DELETE" }, "Убрано из корзины");
                 } }]);
       });
-      /* Валюту берём у первой позиции: смешанную корзину считать нечем,
-         цели у детей всегда в одной валюте. */
-      var cur = korz[0].currency;
-      var k = window.BALLY.korzina(korz, {
-        currency: cur, balance: cur === "task" ? BAL.task : BAL.study,
+      /* Хватать должно обоих видов баллов, поэтому считаем по каждому
+         и сводим вместе: срок — по той валюте, которая подойдёт позже. */
+      var k = window.BALLY.korzina(pozicii, {
+        balanceStudy: BAL.study, balanceTask: BAL.task,
         rows: LED, today: realToday(), dnej: 14
       });
-      var txt = "Всего " + k.summa + " " + valuta(cur) + ", есть " + k.balance + ". ";
-      if (!k.ne_hvataet) {
+      var txt = "Всего " + shopCenaText(k.study.summa, k.task.summa)
+              + "; есть " + k.study.balance + " за учёбу и "
+              + k.task.balance + " за задания. ";
+      if (k.hvataet) {
         txt += "Хватает — можно покупать.";
       } else {
-        txt += "Не хватает " + k.ne_hvataet + ". ";
+        txt += "Не хватает " + korzNehvatka(k) + ". ";
         txt += k.dnej === null
           ? "Пока не на что опереться: баллов за последние две недели нет."
           : "При нынешнем темпе это " + k.dnej + " "
@@ -3075,7 +3364,7 @@
       }
       shEl("shItog").innerHTML = "";
       shEl("shItog").textContent = txt;
-      shEl("shKupitVse").disabled = !!k.ne_hvataet;
+      shEl("shKupitVse").disabled = !k.hvataet;
     }
 
     /* Витрина */
@@ -3110,7 +3399,11 @@
     zak.slice(0, 30).forEach(function (o) {
       var of = offerOf(o.offer_id);
       var kogda = o.status === "исполнено" ? o.done_at : o.paid_at;
-      var pod = o.status + (kogda ? " · " + ledDate(kogda) : "") + " · " + valuta(o.currency);
+      /* Чем платили: у новых покупок это обе валюты (currency в базе пуст),
+         у старых — одна, как было до 3 декабря 2026 года. */
+      var ps = Number(o.pay_study) || 0, pt = Number(o.pay_task) || 0;
+      var chem = (ps || pt) ? shopCenaText(ps, pt) : valuta(o.currency);
+      var pod = o.status + (kogda ? " · " + ledDate(kogda) : "") + " · " + chem;
       var kn = [];
       if (parentMode && o.status === "оплачено") {
         kn.push({ text: "исполнено", go: true, fn: function () {
@@ -3137,6 +3430,28 @@
       zh.appendChild(grid);
     }
 
+    /* Архив — родительский блок. Без него заархивированное становилось
+       невидимым навсегда: ни вернуть, ни убрать. */
+    var ab = shEl("shArhBox");
+    if (ab) {
+      var arh = SHOP.offers.filter(function (o) { return o.status === "архив"; });
+      ab.hidden = !parentMode || !arh.length;
+      var abox = shEl("shArh");
+      abox.innerHTML = "";
+      /* Ребёнку эти строки не рисуем вовсе: кнопки «вернуть» и «убрать»
+         не должны лежать в его разметке даже скрытыми. */
+      arh = parentMode ? arh : [];
+      arh.sort(function (a, b) { return b.id - a.id; });
+      arh.forEach(function (o) {
+        var cena = o.kind === "задание" ? o.reward_task : o.price_study;
+        var pod = o.kind + (o.updated_at ? " · убрано " + ledDate(o.updated_at) : "");
+        shopRow(abox, o.title, pod, cena, [
+          { text: "вернуть", go: true, fn: function () { shopVernut(o); } },
+          { text: "убрать", del: true, fn: function () { shopUdalit(o); } }
+        ]);
+      });
+    }
+
     zadRender();
     zadDnya();
     dengiRender();
@@ -3149,12 +3464,16 @@
   function shopKupitVse() {
     var korz = shopKorzina();
     if (!korz.length) return;
-    var vsego = 0;
-    korz.forEach(function (o) { vsego += Number(o.price) || 0; });
+    var vs = 0, vt = 0;
+    korz.forEach(function (o) {
+      var of = offerOf(o.offer_id);
+      var p = of ? shopPara(of)
+                 : { s: Number(o.pay_study) || 0, t: Number(o.pay_task) || 0 };
+      vs += p.s; vt += p.t;
+    });
     ask({ title: "Купить всё из корзины?", lesson: korz.length + " "
             + window.BALLY.plural(korz.length, "покупка", "покупки", "покупок"),
-          text: "Спишется " + vsego + " "
-            + window.BALLY.plural(vsego, "балл", "балла", "баллов") + ".",
+          text: "Спишется " + shopCenaText(vs, vt) + ".",
           go: "Купить всё" },
         function () { shopKupitVseGo(korz); });
   }
@@ -3175,7 +3494,7 @@
         return fetch(sb.url + "/rest/v1/rpc/kupit", {
           method: "POST",
           headers: sbHeaders(t, { "Content-Type": "application/json" }),
-          body: JSON.stringify({ p_offer_id: o.offer_id, p_currency: o.currency, p_student: sid })
+          body: JSON.stringify({ p_offer_id: o.offer_id, p_student: sid })
         });
       }).then(function (r) {
         if (!r) return;
@@ -3347,6 +3666,8 @@
           }, "Убрано в архив");
         });
         buy.appendChild(ar);
+        buy.appendChild(shopEditBtn(o));
+        buy.appendChild(shopDelBtn(o));
       }
       card.appendChild(buy);
       box.appendChild(card);
@@ -3521,6 +3842,7 @@
     var b = document.getElementById("shopBtn");
     if (b) b.addEventListener("click", function () { shopShow(!shopOn); });
     if (shEl("shKupitVse")) shEl("shKupitVse").addEventListener("click", shopKupitVse);
+    if (shEl("ofSave")) shEl("ofSave").addEventListener("click", ofSave);
     if (shEl("shRubGo")) shEl("shRubGo").addEventListener("click", function () {
       var n = Math.round(Number(shEl("shRub").value));
       if (!n || isNaN(n) || n <= 0) { toast("Введите сумму в рублях"); return; }
