@@ -225,9 +225,6 @@
   .lg-dlg .lg-todo .lg-row{align-items:center}
   .lg-dlg .lg-pay{font:600 12px/1 inherit;padding:7px 10px;min-height:0;border-radius:6px;
     background:var(--green);border-color:var(--green);color:#fff}
-  /* Вычет за недобор — та же кнопка очереди, но красная: нажать её
-     по привычке, думая, что начисляешь, не должно быть легко. */
-  .lg-dlg .lg-pay.lg-minus{background:var(--red);border-color:var(--red)}
   .lg-dlg .lg-hand{display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end;
     border-top:1px solid var(--line);padding-top:10px}
   .lg-dlg .lg-hand input[type="number"]{width:88px}
@@ -971,24 +968,18 @@
     "Go Getter 1":         { tariff: "теория",     on_time: 50,  late_week: 25, late_more: 0 },
     "тест":                { tariff: "тест",       on_time: null, late_week: null, late_more: null },
     "аттестация":          { tariff: "аттестация", on_time: null, late_week: null, late_more: null },
-    /* Не виды уроков, а надбавки за закрытый день и закрытую неделю.
-       Живут в той же таблице по той же причине: родитель меняет суммы
-       без пересборки страниц. На расчёт уроков не влияют — такого вида
-       в ленте нет, и kindTariff до них не доберётся.
+    /* Дневная норма (решение родителя 3 декабря 2026 года). Не виды уроков,
+       а числа правил: сколько уроков в день считается нормой, премия за неё
+       и доплата за каждый урок сверх. Живут в той же таблице, потому что
+       родитель меняет суммы без пересборки страниц; на расчёт за урок
+       не влияют — такого вида в ленте нет, и kindTariff до них не доберётся.
 
-       С 1 декабря 2026 года не предлагаются: их место заняла дневная
-       норма (см. NORMA_START). Суммы остаются для ноябрьских дней,
-       которые родитель ещё не закрыл. */
-    "день без долгов":     { tariff: "бонус",      on_time: 100, late_week: null, late_more: null },
-    "неделя без долгов":   { tariff: "бонус",      on_time: 500, late_week: null, late_more: null },
-
-    /* Дневная норма (решение родителя 3 декабря 2026 года). Тоже не виды
-       уроков, а числа правил: сколько уроков в день считается нормой,
-       премия за норму, доплата за урок сверх нормы и вычет за недобор. */
+       Надбавок «день без долгов» и «неделя без долгов» здесь больше нет:
+       отменены 3 декабря 2026 года вместе со сроками, ни одного начисления
+       по ним в журнале не было. */
     "норма уроков в день": { tariff: "норма",      on_time: 5,   late_week: null, late_more: null },
     "премия за норму":     { tariff: "норма",      on_time: 200, late_week: null, late_more: null },
-    "урок сверх нормы":    { tariff: "норма",      on_time: 100, late_week: null, late_more: null },
-    "недобор урока":       { tariff: "норма",      on_time: 100, late_week: null, late_more: null }
+    "урок сверх нормы":    { tariff: "норма",      on_time: 100, late_week: null, late_more: null }
   };
 
   /* Шкалы: lo — нижняя граница, с которой действует строка. Для теста это
@@ -1028,10 +1019,15 @@
      на проверку: ребёнок работал при тех правилах, которые действовали
      в день его работы, а не в день, когда родитель дошёл до проверки.
 
-     Надбавки «день без долгов» и «неделя без долгов» с этого дня
-     не предлагаются: за один и тот же день иначе выходило бы две разные
-     премии. Ноябрьские дни родитель может закрыть по-прежнему — окно
-     отсечки задано в closed(). */
+     Надбавки «день без долгов» и «неделя без долгов» отменены совсем
+     (решение родителя 3 декабря 2026 года): за один и тот же день иначе
+     выходило бы две разные премии, а ни одного начисления по ним так
+     и не сделали. Вместе с ними убран и отбор закрытых дней.
+
+     Недобор нормы ничего не списывает. Худший день — день, в который
+     ребёнок ничего не заработал: ноль, но не минус. Штраф, если он нужен,
+     родитель ставит руками, с причиной, — это его решение, а не арифметика
+     расписания. */
   var NORMA_START = "2026-12-01";
   function normaStart() { return NORMA_START; }
 
@@ -1047,8 +1043,7 @@
     var n = chislo("норма уроков в день", 5);
     return { norma: n > 0 ? n : 5,
              premiya: chislo("премия за норму", 200),
-             sverh:   chislo("урок сверх нормы", 100),
-             nedobor: chislo("недобор урока", 100) };
+             sverh:   chislo("урок сверх нормы", 100) };
   }
   function ddmm(d) {
     var p = String(d).split("-");
@@ -1089,16 +1084,6 @@
   function kindTariff(kind) {
     var all = tariffs();
     return all[kind] || ZAPAS[kind] || all["теория"] || ZAPAS["теория"];
-  }
-
-  /* Надбавка за день или неделю, закрытые без долгов. name — "день" либо
-     "неделя". Начисляет её родитель вручную: ТЗ требует, чтобы решение
-     принимал человек, а не расписание. */
-  function bonus(name) {
-    var kind = name + " без долгов";
-    var r = tariffs()[kind] || ZAPAS[kind];
-    if (r && r.on_time !== null && r.on_time !== undefined) return r.on_time;
-    return name === "неделя" ? 500 : 100;
   }
 
   function dayNum(d) {
@@ -1206,7 +1191,7 @@
     return res;
   }
 
-  /* ── Дневная норма: премия и вычет ──
+  /* ── Дневная норма: премия за выполненный день ──
      Что за день причитается и за какие дни ещё не начислено.
 
        o.marks  отметки ученика: { day, ok, wait }
@@ -1224,11 +1209,15 @@
      когда родитель дошёл до проверки.
 
      День, в котором ещё что-то ждёт проверки, не предлагается: иначе
-     сумма посчиталась бы по половине работы. День, в котором не сдано
-     ничего, не штрафуется — это выходной, болезнь или поездка, а не
-     провал нормы (решение родителя 3 декабря 2026 года).
+     сумма посчиталась бы по половине работы.
 
-     Возвращает [{ kind: "день", id, n, norma, sverh, nedobor, delta, text }]. */
+     Недобор ничего не списывает (решение родителя 3 декабря 2026 года):
+     худший день — тот, в который ребёнок ничего не заработал, ноль,
+     но не минус. Поэтому день, где сдано меньше нормы, просто не попадает
+     в очередь. Штраф, если он понадобится, родитель ставит руками,
+     с причиной.
+
+     Возвращает [{ kind: "день", id, n, norma, sverh, delta, text }]. */
   function dniNormy(o) {
     o = o || {};
     var r = o.rules || normaRules();
@@ -1249,86 +1238,21 @@
       var x = po[d];
       if (d < nachalo) return;
       if (segodnya && d >= segodnya) return;
-      if (x.zhdet || !x.n) return;
+      if (x.zhdet || x.n < r.norma) return;
       if (paid["день|" + d]) return;
-      var sverh = 0, nedobor = 0, delta;
-      if (x.n >= r.norma) {
-        sverh = x.n - r.norma;
-        delta = r.premiya + sverh * r.sverh;
-      } else {
-        nedobor = r.norma - x.n;
-        delta = -nedobor * r.nedobor;
-      }
+      var sverh = x.n - r.norma;
       out.push({ kind: "день", id: d, n: x.n, norma: r.norma,
-                 sverh: sverh, nedobor: nedobor, delta: delta,
+                 sverh: sverh, delta: r.premiya + sverh * r.sverh,
                  text: "сдано " + x.n + " из " + r.norma
-                   + (sverh ? ", сверх нормы " + sverh : "")
-                   + (nedobor ? ", недобор " + nedobor : "") });
+                   + (sverh ? ", сверх нормы " + sverh : "") });
     });
     return out;
   }
 
-  /* Дни и недели, закрытые без долгов и ещё не оплаченные.
-
-     Считается на лету, а не хранится задачами: закрыт ли день, видно
-     из плана, а оплачен ли — из журнала. Третья копия этих сведений
-     устаревала бы при каждом переносе урока.
-
-       o.days    все даты по порядку, "2026-11-24"
-       o.lessons функция(дата) -> массив уроков этого дня
-       o.ok      функция(урок) -> принят ли он родителем
-       o.weekOf  функция(дата) -> номер недели
-       o.start   первая оплачиваемая дата: раньше неё баллов нет
-       o.today   сегодня; этот день и будущие ещё не закрыты
-       o.paid    уже оплаченное, ключи вида "день|2026-11-24"
-
-     Возвращает [{ kind: "день"|"неделя", id: дата, first, last }].
-     Сумму ставит вызывающий — она берётся из bonus().
-
-     Три правила, каждое с ценой ошибки:
-     день без уроков (выходной, каникулы) не оплачивается — иначе система
-     платит за то, что ничего не задано; неделя считается закрытой только
-     после своего последнего учебного дня; у недели ключ — её первый день,
-     потому что номер недели зависит от раскладки, а дата нет. */
-  function closed(o) {
-    var out = [], W = {};
-    var days = o.days || [], paid = o.paid || {};
-    /* Верхняя граница: с 1 декабря 2026 года надбавки за день и неделю
-       отменены, их место заняла дневная норма. Граница стоит здесь,
-       а не на странице, по той же причине, что и дата старта: передавать
-       её из вызывающего кода — значит однажды забыть и начислить дважды
-       за один день. Ноябрьские дни остаются доступными. */
-    var konec = o.konec || NORMA_START;
-
-    days.forEach(function (d) {
-      var ids = o.lessons(d) || [];
-      var w = o.weekOf(d);
-      if (w !== null && w !== undefined) {
-        if (!W[w]) W[w] = { first: d, last: d, has: false, ok: true };
-        W[w].last = d;
-      }
-      var all = ids.length > 0;
-      ids.forEach(function (id) {
-        if (W[w]) W[w].has = true;
-        if (!o.ok(id)) { all = false; if (W[w]) W[w].ok = false; }
-      });
-      if (!all || d < o.start || d >= o.today || d >= konec) return;
-      if (paid["день|" + d]) return;
-      out.push({ kind: "день", id: d, first: d, last: d });
-    });
-
-    Object.keys(W).forEach(function (w) {
-      var x = W[w];
-      if (!x.has || !x.ok || x.first < o.start || x.last >= o.today) return;
-      if (x.last >= konec) return;
-      if (paid["неделя|" + x.first]) return;
-      out.push({ kind: "неделя", id: x.first,
-                 first: x.first, last: x.last, week: Number(w) });
-    });
-
-    return out;
-  }
-
+  /* Отбор дней и недель, закрытых без долгов, убран 3 декабря 2026 года
+     вместе с надбавками за них: за день теперь платит дневная норма
+     (dniNormy выше), а ни одного начисления по старым надбавкам
+     в журнале так и не было. История — в README. */
   /* ── Поиск по журналу ──
      За учебный год на одного ребёнка набегает под четыреста записей:
      урок, день, неделя, поощрение. Глазами в таком списке не найти
@@ -1368,13 +1292,15 @@
        на теорию, повторение и домашнее. */
     var vidano = {};
     (o.tariffs || []).forEach(function (r) {
-      var bonus_li = r.tariff === "бонус";
-      var kind = bonus_li ? (r.kind || "надбавка без названия")
-                          : (r.tariff || r.kind || "вид без названия");
+      /* У строк дневной нормы (как прежде у надбавок) заполнено одно поле —
+         «сколько даёт», и сравнивать «срок с задержкой» у них нечего. */
+      var odno = r.tariff === "норма" || r.tariff === "бонус";
+      var kind = odno ? (r.kind || "строка без названия")
+                      : (r.tariff || r.kind || "вид без названия");
       var klyuch = kind + "|" + r.on_time + "|" + r.late_week + "|" + r.late_more;
       if (vidano[klyuch]) return;
       vidano[klyuch] = true;
-      var polya = bonus_li
+      var polya = odno
         ? [["«сколько даёт»", r.on_time]]
         : [["«в срок»", r.on_time], ["«с задержкой до недели»", r.late_week],
            ["«позже недели»", r.late_more]];
@@ -1395,7 +1321,7 @@
         if (n < 0) { bedy.push(kind + ": " + p[0] + " — баллы не бывают отрицательными"); sboy = true; return; }
         zn[p[0]] = n;
       });
-      if (sboy || bonus_li) return;
+      if (sboy || odno) return;
       if (zn["«в срок»"] < zn["«с задержкой до недели»"]) {
         bedy.push(kind + ": за задержку выходит больше, чем за работу в срок ("
           + zn["«с задержкой до недели»"] + " против " + zn["«в срок»"] + ")");
@@ -1663,8 +1589,8 @@
      Считается по журналу — он и есть единственный источник правды. */
   var ISTOCHNIKI = {
     "урок":    "за уроки",
-    "день":    "за дни без долгов",
-    "неделя":  "за недели без долгов",
+    "день":    "премии за дневную норму",
+    "неделя":  "за недели без долгов",   /* отменено 03.12.2026, записей нет */
     "задание": "за задания по дому",
     "ручное":  "поощрения и штрафы",
     "покупка": "покупки в магазине",
@@ -1729,8 +1655,6 @@
     normaRules: normaRules,
     dniNormy: dniNormy,
     kindTariff: kindTariff,
-    bonus: bonus,
-    closed: closed,
     norm: norm,
     proverka: proverka,
     tempBallov: tempBallov,
@@ -2183,16 +2107,16 @@
 
      Начисление за урок делает сама база: страница ставит баллы в приёмке,
      триггер пишет строку журнала. Здесь остаётся то, чего из приёмки
-     не вывести: надбавки за день и неделю без долгов, разовые поощрения
+     не вывести: премия за выполненную дневную норму, разовые поощрения
      и штрафы.
 
      Если журнала в базе ещё нет, всё молча выключается и трекер работает
      как на этапе 3. */
 
   /* День, с которого система считает баллы. Сама дата лежит в bally.js:
-     от неё зависит и цена урока (уроки из расписания раньше этого дня
-     баллов не дают), и очередь надбавок за закрытый день и неделю.
-     Две даты разъехались бы в первый же месяц, поэтому она одна. */
+     от неё зависит цена урока — уроки из расписания раньше этого дня
+     баллов не дают. Две даты разъехались бы в первый же месяц,
+     поэтому она одна. */
   var LED_START = (window.BALLY && window.BALLY.start)
     ? window.BALLY.start() : "2026-11-16";
 
@@ -2200,7 +2124,6 @@
 
   function ledUrl(q) { return sb.url + "/rest/v1/ledger" + (q || ""); }
   function ledWho() { return "?student=eq." + encodeURIComponent(sid); }
-  function bonusOf(name) { return window.BALLY ? window.BALLY.bonus(name) : (name === "неделя" ? 500 : 100); }
 
   /* По таймеру тянем только то, что нужно панели под шапкой: баланс
      (сумма по всему журналу) и список уже начисленных дней и недель —
@@ -2231,9 +2154,8 @@
         var k = r.source_type + "|" + r.source_id;
         sum[k] = (sum[k] || 0) + (Number(r.delta) || 0);
       });
-      /* Любая непогашенная сумма значит «день обработан»: с 1 декабря
-         2026 года за день приходит не только премия, но и вычет
-         за недобор, и предлагать его повторно нельзя. */
+      /* Любая непогашенная сумма значит «день обработан» и повторно
+         не предлагается; ноль — начисление отменено, день снова открыт. */
       Object.keys(sum).forEach(function (k) { if (sum[k] !== 0) p[k] = true; });
       var j = JSON.stringify([b, p]);
       LEDOK = true;
@@ -2374,44 +2296,21 @@
   /* Очередь начислений: дни и недели, закрытые без долгов. Сам отбор живёт
      в bally.js — там он покрыт проверками и оттуда же им воспользуется
      магазин. Здесь остаётся подстановка сумм и человеческих подписей. */
+  /* Очередь начислений — только дневная норма: пять уроков в день,
+     по дню отправки на проверку и только по принятым урокам. Надбавки
+     за закрытый день и закрытую неделю отменены 3 декабря 2026 года,
+     недобор ничего не списывает — худший день даёт ноль, а не минус. */
   function payQueue() {
-    if (!parentMode || !window.BALLY || !window.BALLY.closed) return [];
-    var out = [];
-
-    /* Прежние надбавки за закрытый день и закрытую неделю. С 1 декабря
-       2026 года их нет — окно закрывает сам расчёт, здесь оно не задаётся,
-       чтобы его нельзя было забыть. Ноябрьские дни остаются доступными:
-       родитель мог до них не дойти. */
-    window.BALLY.closed({
-      days: DATA.days,
-      lessons: function (d) { return EFF[d] || []; },
-      ok: isConfirmed,
-      weekOf: function (d) { return WEEKOF[d]; },
-      start: LED_START,
+    if (!parentMode || !window.BALLY || !window.BALLY.dniNormy) return [];
+    return window.BALLY.dniNormy({
+      marks: normaMarks(),
       today: realToday(),
       paid: PAID
-    }).forEach(function (r) {
-      var n = r.kind === "неделя" ? nedelya(r.id) : null;
-      var label = n ? n.name.toLowerCase() + " · " + n.range : shortHuman(r.id);
-      out.push({ kind: r.kind, id: r.id, delta: bonusOf(r.kind), label: label,
-                 podpis: r.kind + " без долгов",
-                 reason: r.kind + " без долгов: " + label });
+    }).map(function (r) {
+      return { kind: "день", id: r.id, delta: r.delta,
+               label: shortHuman(r.id), podpis: r.text,
+               reason: "норма дня: " + r.text };
     });
-
-    /* Дневная норма: пять уроков в день. Считается по дню отправки
-       на проверку и только по принятым урокам — расчёт в bally.js. */
-    if (window.BALLY.dniNormy) {
-      window.BALLY.dniNormy({
-        marks: normaMarks(),
-        today: realToday(),
-        paid: PAID
-      }).forEach(function (r) {
-        out.push({ kind: "день", id: r.id, delta: r.delta,
-                   label: shortHuman(r.id), podpis: r.text,
-                   reason: (r.delta >= 0 ? "норма дня: " : "недобор дня: ") + r.text });
-      });
-    }
-    return out;
   }
 
   /* Отметки для дневной нормы: по одной на урок — день отправки
@@ -2501,23 +2400,6 @@
     }, 60);
   }
 
-  /* Номер недели и её границы по первому дню — он и есть source_id записи.
-     Границы считаем по учебным дням, а не календарным: неделя закрывается
-     вместе с воскресеньем, но писать «вс 29 ноя» в подписи незачем —
-     уроков в этот день не было. */
-  function nedelya(first) {
-    var w = WEEKOF[first], a = null, b = null;
-    DATA.days.forEach(function (d) {
-      if (WEEKOF[d] !== w) return;
-      if (!(EFF[d] || []).length) return;
-      if (a === null) a = d;
-      b = d;
-    });
-    if (a === null) { a = first; b = first; }
-    return { name: (w === null || w === undefined) ? "Неделя" : "Неделя " + (w + 1),
-             range: shortHuman(a) + " — " + shortHuman(b) };
-  }
-
   function ledText(r) {
     var key = r.source_id, act = ledAct(r);
     if (r.source_type === "урок" && key) {
@@ -2533,24 +2415,11 @@
       return { text: name + " — " + L.t, sub: sub, subj: L.s || code, name: name };
     }
     if (r.source_type === "день" && key) {
-      /* За день приходят записи двух родов: прежняя надбавка «день без
-         долгов» (до 1 декабря 2026 года) и дневная норма — премия или
-         вычет за недобор. Различаем по причине из базы: она написана
-         для человека, в ней и сказано, сколько сдано. */
-      var pr = String(r.reason || "");
-      if (pr.indexOf("норма дня") === 0 || pr.indexOf("недобор дня") === 0) {
-        var skolko = pr.replace(/^[^:]*:\s*/, "");
-        return { text: (Number(r.delta) < 0 ? "Недобор нормы — " : "Дневная норма — ")
-                   + human(key),
-                 sub: act + " · " + (skolko || "по дневной норме"), subj: null };
-      }
-      return { text: "День без долгов — " + human(key),
-               sub: act + " · все уроки этого дня приняты", subj: null };
-    }
-    if (r.source_type === "неделя" && key) {
-      var n = nedelya(key);
-      return { text: n.name + " без долгов",
-               sub: act + " · " + n.range + " · все уроки недели приняты", subj: null };
+      /* Премия за дневную норму. Сколько сдано, написано в причине —
+         она собрана для человека ещё при начислении. */
+      var skolko = String(r.reason || "").replace(/^[^:]*:\s*/, "");
+      return { text: "Дневная норма — " + human(key),
+               sub: act + " · " + (skolko || "норма дня выполнена"), subj: null };
     }
     /* Ручная запись и всё, что появится на этапах магазина и заданий:
        причина там написана человеком или для человека, её и показываем. */
@@ -2636,16 +2505,13 @@
       r.className = "lg-r";
       r.textContent = t.label + " — " + t.podpis;
       var btn = document.createElement("button");
-      btn.type = "button";
-      /* Вычет за недобор — та же кнопка, но другого цвета: нажать её
-         по привычке, думая, что начисляешь, не должно быть легко. */
-      btn.className = t.delta < 0 ? "lg-pay lg-minus" : "lg-pay";
-      btn.textContent = (t.delta > 0 ? "+" : "−") + Math.abs(t.delta);
+      btn.type = "button"; btn.className = "lg-pay";
+      btn.textContent = "+" + t.delta;
       btn.addEventListener("click", function () {
         ledPost([{ student: sid, currency: "study", delta: t.delta,
                    reason: t.reason,
                    source_type: t.kind, source_id: t.id }],
-                (t.delta > 0 ? "Начислено " : "Списано ") + Math.abs(t.delta));
+                "Начислено " + t.delta);
         lgDlg.close("");
       });
       row.appendChild(r); row.appendChild(btn);
@@ -3023,17 +2889,17 @@
     var sk = document.createElement("div");
     sk.className = "tf-skaz";
     var nr = window.BALLY.normaRules ? window.BALLY.normaRules()
-                                     : { norma: 5, premiya: 200, sverh: 100, nedobor: 100 };
+                                     : { norma: 5, premiya: 200, sverh: 100 };
     sk.innerHTML = "<b>Сроки сдачи уроков не ограничены с "
       + human(window.BALLY.normaStart ? window.BALLY.normaStart() : "2026-12-01")
       + ": урок стоит полную цену, когда бы его ни сдали.</b> Важно другое —"
       + " сколько уроков сделано за день. Норма — " + nr.norma + ": за неё премия "
       + nr.premiya + ", за каждый урок сверх нормы ещё " + nr.sverh
-      + ", за каждый недостающий вычет " + nr.nedobor
-      + ". День, в котором не сдано ничего, не штрафуется."
+      + ". День, в котором сделано меньше нормы, просто не приносит премии:"
+      + " баллы за сами уроки остаются, вычетов нет."
       + " День считается по дате отправки на проверку; сколько родитель"
       + " продержал урок у себя, на цену не влияет."
-      + " Баллы за урок начисляются при приёмке, дневную премию и вычет"
+      + " Баллы за урок начисляются при приёмке, дневную премию"
       + " родитель начисляет отдельно, из журнала."
       + " Уроки, отправленные до " + human(window.BALLY.normaStart
           ? window.BALLY.normaStart() : "2026-12-01")
@@ -4482,7 +4348,13 @@
        Идём по дням с учётом правок родителя, поэтому перенесённый урок
        становится долгом только после своего нового дня. */
     var debts = [], waiting = [], atts = [], lagBy = {}, aheadBy = {}, planned = 0, done = 0;
+    /* Граница блока аттестаций: настоящее сегодня или выбранный в трекере
+       день, смотря что дальше. По настоящему дню — чтобы наступившая
+       аттестация поднялась сама; по выбранному — чтобы, листая план
+       на субботу аттестаций, её было видно там же, а не только после
+       наступления дня. */
     var segodnya = realToday();
+    if (today > segodnya) segodnya = today;
     DATA.order.forEach(function (s) { lagBy[s] = 0; aheadBy[s] = 0; });
     DATA.days.forEach(function (d) {
       (EFF[d] || []).forEach(function (id) {
