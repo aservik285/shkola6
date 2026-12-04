@@ -279,6 +279,13 @@
   .shop .sh-pusto{font-size:13px;color:var(--muted)}
 
   .sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  /* Категория витрины: подзаголовок над своей сеткой карточек. Пустая
+     категория показывается родителю — ему нужно видеть, куда переносить. */
+  .sh-kat{margin-bottom:14px}
+  .sh-kat h3{margin:0 0 7px;font-size:14px;letter-spacing:.02em;color:var(--ink-2)}
+  /* Выбор категории в карточке желания — рядом с полями цены. Селектор
+     с .sh-card: иначе ширину перебьёт более точное правило .sh-card .sh-cena. */
+  .sh-card .sh-kat-sel{width:auto;min-width:118px}
   .sh-card{display:flex;flex-direction:column;gap:6px;background:var(--sheet);
     border:1px solid var(--line);border-left:3px solid var(--pen);
     border-radius:var(--r);padding:11px;box-shadow:var(--shadow)}
@@ -308,7 +315,7 @@
   .of-dlg .of-f{display:flex;flex-direction:column;gap:3px;margin-bottom:10px}
   .of-dlg .of-f span{font-size:11px;font-weight:700;letter-spacing:.05em;
     text-transform:uppercase;color:var(--muted)}
-  .of-dlg .of-f input{font:14px/1.35 inherit;padding:9px 10px;min-height:40px;
+  .of-dlg .of-f input,.of-dlg .of-f select{font:14px/1.35 inherit;padding:9px 10px;min-height:40px;
     border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
   .of-dlg .of-dve{display:flex;gap:10px}
   .of-dlg .of-dve .of-f{flex:1;min-width:0}
@@ -619,6 +626,17 @@
       <label class="of-f" id="ofNagrBox" hidden><span>Награда за задание</span>
         <input type="number" id="ofNagr" min="0" step="25"></label>
 
+      <!-- Категория витрины. Здесь же предложение переносят из одной
+           категории в другую; «без категории» — допустимый выбор. -->
+      <label class="of-f" id="ofKatBox"><span>Категория на витрине</span>
+        <select id="ofKat">
+          <option value="">без категории</option>
+          <option value="Игры">Игры</option>
+          <option value="Покупки">Покупки</option>
+          <option value="Походы">Походы</option>
+          <option value="Вкусности">Вкусности</option>
+        </select></label>
+
       <label class="of-ch"><input type="checkbox" id="ofRaz">
         разовое: уходит из продажи сразу при покупке</label>
       <label class="of-ch"><input type="checkbox" id="ofEach">
@@ -687,7 +705,10 @@
 
     <div>
       <h2>Что можно купить</h2>
-      <div class="sh-grid" id="shList"></div>
+      <!-- Витрина разбита на категории: Игры, Покупки, Походы, Вкусности.
+           Сетка карточек создаётся внутри каждой категории, поэтому здесь
+           класса sh-grid больше нет. -->
+      <div id="shList"></div>
     </div>
 
     <!-- Покупки — только то, что куплено из предложений магазина. Взятые
@@ -3133,6 +3154,38 @@
     return out;
   }
 
+  /* ── Категории витрины (решение родителя 4 декабря 2026 года) ──
+     Порядок здесь задаёт и порядок блоков на витрине, и порядок строк
+     в выпадающем списке. Список тот же, что в проверке базы: пятая
+     категория, пришедшая запросом мимо страницы, туда не попадёт. */
+  var KATEGORII = ["Игры", "Покупки", "Походы", "Вкусности"];
+  var BEZ_KAT = "Без категории";
+
+  function katOffera(o) {
+    var k = String((o && o.category) || "").trim();
+    for (var i = 0; i < KATEGORII.length; i++) if (KATEGORII[i] === k) return k;
+    return BEZ_KAT;
+  }
+
+  /* Выпадающий список категорий. Пустое значение — «без категории»:
+     предложение может лежать вне категорий, это не ошибка. */
+  function katSelect(value) {
+    var s = document.createElement("select");
+    s.className = "sh-cena sh-kat-sel";
+    s.title = "Категория на витрине";
+    var pusto = document.createElement("option");
+    pusto.value = ""; pusto.textContent = "без категории";
+    s.appendChild(pusto);
+    KATEGORII.forEach(function (k) {
+      var op = document.createElement("option");
+      op.value = k; op.textContent = k;
+      s.appendChild(op);
+    });
+    var k = katOffera({ category: value });
+    s.value = (k === BEZ_KAT) ? "" : k;
+    return s;
+  }
+
   /* Покупки и задания лежат в одной таблице orders и различаются только
      предложением, на которое ссылаются: «развлечение» покупают за баллы,
      «задание» выполняют ради баллов. Предложение, по которому есть заказы,
@@ -3255,6 +3308,12 @@
       ? "" : o.reward_task;
     ofEl("ofCeny").hidden = zad;
     ofEl("ofNagrBox").hidden = !zad;
+    /* Категория есть только у развлечений: задания живут своим списком,
+       делить их на группы незачем. Здесь же предложение и переносят
+       из категории в категорию. */
+    ofEl("ofKatBox").hidden = zad;
+    var kat = katOffera(o);
+    ofEl("ofKat").value = (kat === BEZ_KAT) ? "" : kat;
     ofEl("ofRaz").checked = !o.repeatable;
     ofEl("ofEach").checked = !!o.each_pays;
     ofOshibka("");
@@ -3286,6 +3345,7 @@
       }
       body.price_study = cs;
       body.price_task = ct;
+      body.category = ofEl("ofKat").value || null;
       if (o.status === "желание" && cs + ct > 0) body.status = "активно";
     }
     shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id,
@@ -3400,6 +3460,12 @@
       inpT.className = "sh-cena";
       buy.appendChild(inpT);
 
+      /* Категория задаётся здесь же: иначе оформленное желание попадало бы
+         на витрину в «Без категории», и его пришлось бы переносить вторым
+         действием, через окно правки. */
+      var selK = katSelect(o.category);
+      buy.appendChild(selK);
+
       var ok = document.createElement("button");
       ok.type = "button"; ok.className = "pay"; ok.textContent = "в продажу";
       ok.addEventListener("click", function () {
@@ -3410,7 +3476,8 @@
         if (cs + ct <= 0) { toast("Нужна цена хотя бы в одних баллах"); return; }
         shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
           method: "PATCH",
-          body: JSON.stringify({ price_study: cs, price_task: ct, status: "активно" })
+          body: JSON.stringify({ price_study: cs, price_task: ct,
+                                 category: selK.value || null, status: "активно" })
         }, "«" + o.title + "» в продаже: " + shopCenaText(cs, ct));
       });
       buy.appendChild(ok);
@@ -3524,15 +3591,42 @@
       shEl("shKupitVse").disabled = !k.hvataet;
     }
 
-    /* Витрина */
+    /* Витрина по категориям. Пустая категория — не ошибка: родитель видит
+       её заголовок, чтобы было куда перенести предложение, ребёнку пустой
+       блок не показываем. «Без категории» пустым не показывается никому:
+       это не категория, а остаток. */
     list.innerHTML = "";
-    var est = 0;
+    var po = {}, vsego = 0;
+    KATEGORII.forEach(function (k) { po[k] = []; });
+    po[BEZ_KAT] = [];
     SHOP.offers.forEach(function (o) {
       if (o.status !== "активно" || o.kind !== "развлечение") return;
-      list.appendChild(shopCard(o));
-      est++;
+      po[katOffera(o)].push(o);
+      vsego++;
     });
-    if (!est) list.innerHTML = '<div class="sh-pusto">Пока ничего не продаётся.</div>';
+    KATEGORII.concat([BEZ_KAT]).forEach(function (k) {
+      var spis = po[k];
+      if (!spis.length && (!parentMode || k === BEZ_KAT)) return;
+      var box = document.createElement("div");
+      box.className = "sh-kat";
+      var h = document.createElement("h3");
+      h.textContent = k + (spis.length ? " · " + spis.length : "");
+      box.appendChild(h);
+      if (!spis.length) {
+        var pu = document.createElement("div");
+        pu.className = "sh-pusto"; pu.textContent = "Пока пусто";
+        box.appendChild(pu);
+      } else {
+        var grid = document.createElement("div");
+        grid.className = "sh-grid";
+        spis.forEach(function (o) { grid.appendChild(shopCard(o)); });
+        box.appendChild(grid);
+      }
+      list.appendChild(box);
+    });
+    if (!vsego && !parentMode) {
+      list.innerHTML = '<div class="sh-pusto">Пока ничего не продаётся.</div>';
+    }
 
     /* Покупки. Оплаченное сверху: родителю это очередь «исполнить». */
     var zb = shEl("shZakazy");
