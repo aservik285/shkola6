@@ -333,6 +333,15 @@
   .sh-itog{font-size:13px;line-height:1.5;color:var(--ink-2);margin:8px 0 0}
   .sh-itog b{color:var(--ink)}
   .sh-itog .malo{color:var(--red)}
+  /* Заголовок раздела с фильтром справа. На узком экране фильтр уходит
+     под заголовок, а не сжимает его до переноса по буквам. */
+  .sh-zag{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+  .sh-zag h2{margin:0}
+  .sh-filtr{font:13px/1 inherit;padding:7px 9px;border:1px solid var(--line);
+    border-radius:8px;background:var(--sheet);color:var(--ink-2);min-height:34px}
+  /* Поле замечания при отклонении задания — шире поля награды: в него
+     пишут словами, а не число. */
+  .sh-prich{width:170px;min-width:120px}
   .sh-hot{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
   .sh-hot input{flex:1;min-width:160px;font:14px/1.35 inherit;padding:9px 10px;
     border:1px solid var(--line);border-radius:8px;min-height:40px}
@@ -681,8 +690,22 @@
       <div class="sh-grid" id="shList"></div>
     </div>
 
+    <!-- Покупки — только то, что куплено из предложений магазина. Взятые
+         задания сюда не попадают: там баллы зарабатываются, а здесь тратятся,
+         и в одном списке их было не различить. Отменённые покупки по
+         умолчанию скрыты — это мусор, из-за которого не видно очередь
+         «исполнить». -->
     <div class="sh-box">
-      <h2 id="shZakazyH">Мои покупки</h2>
+      <div class="sh-zag">
+        <h2 id="shZakazyH">Мои покупки</h2>
+        <select id="shZakFiltr" class="sh-filtr" aria-label="Какие покупки показывать">
+          <option value="aktiv">кроме отменённых</option>
+          <option value="zhdut">ждут исполнения</option>
+          <option value="ispoln">исполненные</option>
+          <option value="otmen">отменённые</option>
+          <option value="vse">все</option>
+        </select>
+      </div>
       <div id="shZakazy"></div>
     </div>
 
@@ -3110,6 +3133,38 @@
     return out;
   }
 
+  /* Покупки и задания лежат в одной таблице orders и различаются только
+     предложением, на которое ссылаются: «развлечение» покупают за баллы,
+     «задание» выполняют ради баллов. Предложение, по которому есть заказы,
+     удалить нельзя (внешний ключ не даст — оно уходит в архив), поэтому
+     offerOf его находит всегда. Запасной признак — planned_date: день
+     выполнения есть только у задания. */
+  function zakazZadanie(o) {
+    var of = offerOf(o.offer_id);
+    if (of) return of.kind === "задание";
+    return !!o.planned_date;
+  }
+
+  /* Место строки в сортировке списка. Писать map[s] || 9 нельзя: ноль
+     ложен, и первая группа — «оплачено», «сдано», «ждёт» — проваливалась
+     в конец вместо начала. Очередь родителя при этом оказывалась под
+     уже закрытыми строками. */
+  function poMestu(map, s) {
+    var v = map[String(s)];
+    return (typeof v === "number") ? v : 9;
+  }
+
+  /* Фильтр списка покупок. По умолчанию отменённые скрыты: они не ждут
+     ни исполнения, ни оплаты, а очередь родителя из-за них теряется. */
+  var shZakFiltr = "aktiv";
+  function zakFiltr(status) {
+    if (shZakFiltr === "vse") return true;
+    if (shZakFiltr === "zhdut") return status === "оплачено";
+    if (shZakFiltr === "ispoln") return status === "исполнено";
+    if (shZakFiltr === "otmen") return status === "отменено";
+    return status !== "отменено";
+  }
+
   /* ── Убрать предложение (только родитель) ──
      Спрашиваем всегда: кнопка стоит рядом с «купить», а промах по ней
      у ребёнка на глазах выглядит как «магазин сломался». Что случится
@@ -3487,16 +3542,23 @@
       ? "Покупки · " + (kto ? kto.name : sid)
       : "Мои покупки";
 
+    /* Только покупки: взятые задания живут в своём разделе. Раньше сюда
+       попадало и то и другое — статус «исполнено» есть у обоих, — и в одном
+       списке оказывались потраченные баллы вперемешку с заработанными. */
     var zak = SHOP.orders.filter(function (o) {
-      return o.student === sid && o.status !== "корзина";
+      if (o.student !== sid || o.status === "корзина") return false;
+      if (zakazZadanie(o)) return false;
+      return zakFiltr(o.status);
     });
     var poryadok = { "оплачено": 0, "исполнено": 1, "отменено": 2 };
     zak.sort(function (a, b) {
-      var d = (poryadok[a.status] || 9) - (poryadok[b.status] || 9);
+      var d = poMestu(poryadok, a.status) - poMestu(poryadok, b.status);
       return d !== 0 ? d : b.id - a.id;
     });
     if (!zak.length) {
-      zb.innerHTML = '<div class="sh-pusto">Покупок пока нет.</div>';
+      zb.innerHTML = '<div class="sh-pusto">'
+        + (shZakFiltr === "aktiv" ? "Покупок пока нет." : "В этом списке пусто.")
+        + "</div>";
     }
     zak.slice(0, 30).forEach(function (o) {
       var of = offerOf(o.offer_id);
@@ -3622,6 +3684,10 @@
   function zadMoi(d) {
     return SHOP.orders.filter(function (o) {
       if (o.student !== sid) return false;
+      /* Только задания: исполненная покупка тоже имеет статус «исполнено»
+         и раньше попадала в этот список — купленное оказывалось среди
+         заработанного. */
+      if (!zakazZadanie(o)) return false;
       if (o.status !== "взято" && o.status !== "сдано" && o.status !== "исполнено") return false;
       return d ? o.planned_date === d : true;
     });
@@ -3650,6 +3716,15 @@
                   + window.BALLY.plural(nagr, "балл", "балла", "баллов"));
       } });
     }
+    /* Отклонить — обратная сторона приёмки: задание возвращается в работу
+       с замечанием, а не исчезает. Отказ от задания остаётся за ребёнком. */
+    if (parentMode && o.status === "сдано") {
+      kn.push({ text: "отклонить", prichina: true, fn: function (zamechanie) {
+        shopRpc("otklonit_zadanie",
+                { p_order_id: o.id, p_reason: zamechanie || null },
+                "Отклонено, задание вернулось в работу");
+      } });
+    }
     if (parentMode && o.status === "исполнено") {
       kn.push({ text: "отменить приёмку", fn: function () {
         shopRpc("otmenit_zadanie", { p_order_id: o.id, p_reason: null },
@@ -3663,7 +3738,11 @@
   function zadRow(box, o) {
     var of = offerOf(o.offer_id);
     var pod = o.status + (o.planned_date ? " · " + shortHuman(o.planned_date) : "");
-    if (o.status === "исполнено" && o.note) pod += " · " + o.note;
+    /* Замечание родителя видно и после приёмки, и после отклонения:
+       во втором случае это единственное, из чего понятно, что переделать. */
+    if (o.note) {
+      pod += " · " + (o.status === "взято" ? "переделать: " : "") + o.note;
+    }
     var row = document.createElement("div");
     row.className = "sh-row";
 
@@ -3690,12 +3769,23 @@
         inp.value = o.price;
         row.appendChild(inp);
       }
+      /* Замечание к отклонению: ребёнок должен понять, что переделать.
+         Поле необязательное — пустое уходит как «без замечания». */
+      if (k.prichina) {
+        inp = document.createElement("input");
+        inp.type = "text"; inp.maxLength = 120;
+        inp.className = "sh-cena sh-prich";
+        inp.placeholder = "что переделать";
+        row.appendChild(inp);
+      }
       var kb = document.createElement("button");
       kb.type = "button";
       if (k.go) kb.className = "go";
       kb.textContent = k.text;
       kb.addEventListener("click", function () {
-        if (inp) {
+        if (inp && k.prichina) {
+          k.fn(inp.value.trim());
+        } else if (inp) {
           var n = Math.round(Number(inp.value));
           if (isNaN(n) || n < 0) { toast("Награда — целое число, не меньше нуля"); return; }
           k.fn(n);
@@ -3783,7 +3873,7 @@
     var mz = zadMoi(null);
     var por = { "сдано": 0, "взято": 1, "исполнено": 2 };
     mz.sort(function (a, b) {
-      var d = (por[a.status] || 9) - (por[b.status] || 9);
+      var d = poMestu(por, a.status) - poMestu(por, b.status);
       return d !== 0 ? d : String(a.planned_date) < String(b.planned_date) ? 1 : -1;
     });
     if (!mz.length) moi.innerHTML = '<div class="sh-pusto">Взятых заданий нет.</div>';
@@ -3844,7 +3934,7 @@
     }
     var por = { "ждёт": 0, "выплачено": 1, "отклонено": 2 };
     moi.slice(0).sort(function (a, b) {
-      var d = (por[a.status] || 9) - (por[b.status] || 9);
+      var d = poMestu(por, a.status) - poMestu(por, b.status);
       return d !== 0 ? d : b.id - a.id;
     }).slice(0, 20).forEach(function (p) {
       var kogda = p.paid_at || p.created_at;
@@ -3944,6 +4034,12 @@
     var b = document.getElementById("shopBtn");
     if (b) b.addEventListener("click", function () { shopShow(!shopOn); });
     if (shEl("shKupitVse")) shEl("shKupitVse").addEventListener("click", shopKupitVse);
+    /* Выбор фильтра покупок ничего не грузит: заказы уже в SHOP, меняется
+       только то, что из них показано. */
+    if (shEl("shZakFiltr")) shEl("shZakFiltr").addEventListener("change", function () {
+      shZakFiltr = shEl("shZakFiltr").value || "aktiv";
+      shopRender();
+    });
     if (shEl("ofSave")) shEl("ofSave").addEventListener("click", ofSave);
     if (shEl("shRubGo")) shEl("shRubGo").addEventListener("click", function () {
       var n = Math.round(Number(shEl("shRub").value));
