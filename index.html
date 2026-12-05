@@ -229,6 +229,10 @@
     border-top:1px solid var(--line);padding-top:10px}
   .lg-dlg .lg-hand input[type="number"]{width:88px}
   .lg-dlg .lg-hand input[type="text"]{flex:1;min-width:150px}
+  /* выбор кошелька: за учёбу или за задания. Рядом с суммой, потому что
+     это одно решение — сколько и откуда (или куда) */
+  .lg-dlg .lg-hand select{font:14px/1.2 inherit;padding:10px 9px;min-height:44px;max-width:152px}
+  .lg-dlg .lg-hand select:disabled{opacity:.6;cursor:default}
   .lg-dlg .empty{font-size:13px;color:var(--muted);padding:6px 2px}
 
   /* окно тарифов: что сколько стоит. Видят все вошедшие, правит родитель */
@@ -565,6 +569,13 @@
           <button type="button" id="lgModeOff">Не править</button>
         </div>
         <label>Баллов <input type="number" id="lgDelta" step="5" inputmode="numeric" placeholder="−50"></label>
+        <!-- Какие баллы начисляем или снимаем. Раньше ручная запись всегда
+             шла в баллы за учёбу, и штраф нельзя было взять с заработанных
+             за задания. Выбор сохраняется до закрытия окна. -->
+        <select id="lgCur" aria-label="Какие баллы">
+          <option value="study">за учёбу</option>
+          <option value="task">за задания</option>
+        </select>
         <input type="text" id="lgReason" maxlength="120" placeholder="Причина — её увидит ребёнок">
         <button type="button" id="lgAdd">Записать</button>
       </div>
@@ -2497,6 +2508,12 @@
   function ledRows() {
     return LED.map(function (r) {
       var L = ledText(r);
+      /* Какие баллы — пишем у ручных записей, где кошелёк выбрал родитель,
+         и у всего, что прошло по баллам за задания: по одной сумме «+50»
+         два кошелька не различить. Заодно это находится поиском. */
+      if (r.source_type === "ручное" || r.currency === "task") {
+        L.sub += " · " + valuta(r.currency);
+      }
       return { r: r, text: L.text, sub: L.sub, subj: L.subj, name: L.name,
                reason: r.reason, comment: r.comment, delta: r.delta,
                source_type: r.source_type, reverts_id: r.reverts_id,
@@ -2508,25 +2525,51 @@
   var LG_SHAG = 25;
   var lgKind = "все", lgQuery = "", lgSkolko = LG_SHAG;
 
-  /* Какую запись правим. null — форма внизу окна добавляет новую. */
-  var lgEditId = null;
+  /* Какую запись правим. null — форма внизу окна добавляет новую.
+     lgEditCur — её кошелёк на момент открытия правки: в PATCH валюту
+     отправляем только если её действительно переключили. */
+  var lgEditId = null, lgEditCur = null;
+
+  /* Какие баллы по умолчанию предлагает форма: окно, открытое по кошельку
+     «за задания», сразу подставляет его — иначе штраф за задание пришлось бы
+     каждый раз переключать вручную. */
+  var lgCurNov = "study";
+
+  function lgCurSet(cur, mozhno) {
+    var s = lgEl("lgCur");
+    if (!s) return;
+    s.value = (cur === "task") ? "task" : "study";
+    s.disabled = !mozhno;
+  }
+
+  function lgCurVal() {
+    var s = lgEl("lgCur");
+    return (s && s.value === "task") ? "task" : "study";
+  }
 
   function lgPravka(r) {
     lgEditId = r.id;
+    lgEditCur = (r.currency === "task") ? "task" : "study";
     lgEl("lgDelta").value = r.delta;
     lgEl("lgReason").value = r.reason || "";
     lgEl("lgMode").hidden = false;
     lgEl("lgModeTxt").textContent = "Правим запись от " + ledDate(r.created_at)
-      + " · было " + (r.delta > 0 ? "+" : "−") + Math.abs(r.delta);
+      + " · было " + (r.delta > 0 ? "+" : "−") + Math.abs(r.delta)
+      + " " + valuta(r.currency);
+    /* Кошелёк меняем только у ручной записи. У покупки и у задания валюта —
+       часть события, а не решение родителя: база такую правку и не примет. */
+    lgCurSet(r.currency, r.source_type === "ручное");
     lgEl("lgAdd").textContent = "Сохранить";
     lgEl("lgReason").focus();
   }
 
   function lgPravkaOff() {
     lgEditId = null;
+    lgEditCur = null;
     lgEl("lgDelta").value = "";
     lgEl("lgReason").value = "";
     lgEl("lgMode").hidden = true;
+    lgCurSet(lgCurNov, true);
     lgEl("lgAdd").textContent = "Записать";
   }
 
@@ -2720,11 +2763,12 @@
     }
   }
 
-  function lgOpen() {
+  function lgOpen(cur) {
     if (!lgDlg || !lgDlg.showModal) { toast("Журнал: " + BAL.study + " за учёбу, " + BAL.task + " за задания"); return; }
     /* Открываем всегда с чистого листа: прошлый поиск к новому вопросу
        отношения не имеет, а пустой журнал из-за забытого фильтра
        выглядит как потеря баллов. */
+    lgCurNov = (cur === "task") ? "task" : "study";
     lgQuery = ""; lgKind = "все"; lgSkolko = LG_SHAG;
     if (lgEl("lgQ")) lgEl("lgQ").value = "";
     lgPravkaOff();
@@ -2767,14 +2811,21 @@
     lgEl("lgAdd").addEventListener("click", function () {
       var n = Number(lgEl("lgDelta").value);
       var why = lgEl("lgReason").value.trim();
+      var cur = lgCurVal();
       if (!n || isNaN(n)) { toast("Введите число: со знаком минус — штраф"); return; }
       if (!why) { toast("Нужна причина — её увидит ребёнок"); return; }
       if (lgEditId) {
-        ledPatch(lgEditId, { delta: Math.round(n), reason: why });
+        var body = { delta: Math.round(n), reason: why };
+        if (cur !== lgEditCur) body.currency = cur;
+        ledPatch(lgEditId, body);
       } else {
-        ledPost([{ student: sid, currency: "study", delta: Math.round(n),
+        /* Кошелёк пишем в запись: баланс считается по валюте, поэтому штраф
+           «за задания» снимает заработанное за задания и учёбы не касается. */
+        lgCurNov = cur;
+        ledPost([{ student: sid, currency: cur, delta: Math.round(n),
                    reason: why, source_type: "ручное" }],
-                n < 0 ? "Списано" : "Начислено");
+                (n < 0 ? "Списано " : "Начислено ") + Math.abs(Math.round(n))
+                  + " " + valuta(cur));
       }
       lgPravkaOff();
       lgDlg.close("");
@@ -2784,9 +2835,11 @@
   (function () {
     var s = document.getElementById("walStudyBtn"), t = document.getElementById("walTaskBtn"),
         q = document.getElementById("walTodo");
-    if (s) s.addEventListener("click", lgOpen);
-    if (t) t.addEventListener("click", lgOpen);
-    if (q) q.addEventListener("click", lgOpen);
+    /* По какому кошельку открыли журнал, тот и подставляется в форму
+       ручной записи — обычно правят именно те баллы, на которые нажали. */
+    if (s) s.addEventListener("click", function () { lgOpen("study"); });
+    if (t) t.addEventListener("click", function () { lgOpen("task"); });
+    if (q) q.addEventListener("click", function () { lgOpen("study"); });
   })();
 
   /* ── Тарифы: страница для всех и правка для родителя ──
