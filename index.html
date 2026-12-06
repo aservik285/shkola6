@@ -14,6 +14,8 @@
     --pen:#2A4C9E; --pen-soft:#E3EAF9;
     --red:#BE3A2E; --red-soft:#FBEAE7; --red-line:#E8B4AC;
     --green:#2F6B3E; --green-soft:#E4F0E6;
+    /* «ждёт» в магазине: тёплый цвет между зелёным «готово» и красным отказом */
+    --amber:#8A5B12; --amber-soft:#F8EFDC;
     --a-rus:#2A4C9E; --a-mat:#10706B; --a-eng:#7A3E9C; --a-lit:#1F5FA8;
     --a-ist:#8A5B12; --a-bio:#3B6B2E; --a-geo:#8A5B12; --a-obs:#8A5B12; --a-inf:#10706B;
     --a-izo:#A4446E; --a-muz:#1F6F8B; --a-teh:#6B5A2E; --a-fiz:#2E6B4F;
@@ -26,6 +28,7 @@
     --pen:#86A8EE; --pen-soft:#1D2A45;
     --red:#E88175; --red-soft:#3A1F1C; --red-line:#6B3229;
     --green:#7FC08D; --green-soft:#18301D;
+    --amber:#D9A85A; --amber-soft:#2E2515;
     --a-rus:#8CACEF; --a-mat:#56BDB3; --a-eng:#C79BCE; --a-lit:#7FB3E8;
     --a-ist:#D9A85A; --a-bio:#8CC177; --a-geo:#D9A85A; --a-obs:#D9A85A; --a-inf:#56BDB3;
     --a-izo:#E79BB8; --a-muz:#7FC4DB; --a-teh:#C9B37A; --a-fiz:#7FC4A0;
@@ -37,6 +40,7 @@
     --pen:#86A8EE; --pen-soft:#1D2A45;
     --red:#E88175; --red-soft:#3A1F1C; --red-line:#6B3229;
     --green:#7FC08D; --green-soft:#18301D;
+    --amber:#D9A85A; --amber-soft:#2E2515;
     --a-rus:#8CACEF; --a-mat:#56BDB3; --a-eng:#C79BCE; --a-lit:#7FB3E8;
     --a-ist:#D9A85A; --a-bio:#8CC177; --a-geo:#D9A85A; --a-obs:#D9A85A; --a-inf:#56BDB3;
     --a-izo:#E79BB8; --a-muz:#7FC4DB; --a-teh:#C9B37A; --a-fiz:#7FC4A0;
@@ -109,6 +113,11 @@
   #zadList .sh-row{background:var(--sheet);border:1px solid var(--line);
     border-left:3px solid var(--green);border-radius:var(--r);
     padding:9px 11px;box-shadow:var(--shadow)}
+  /* Цвет состояния задания и здесь, в трекере: правило выше точнее
+     обычного .sh-row.st-*, поэтому цвета повторяются с тем же весом. */
+  #zadList .sh-row.st-rabota{border-left-color:var(--pen);background:var(--pen-soft)}
+  #zadList .sh-row.st-zhdet{border-left-color:var(--amber);background:var(--amber-soft)}
+  #zadList .sh-row.st-gotovo{border-left-color:var(--green);background:var(--green-soft)}
   .ghead span{font-size:12.5px;color:var(--muted)}
   .more{appearance:none;border:1px solid var(--rule);background:var(--sheet-2);color:var(--ink-2);
     font:600 13px/1 "Golos Text",sans-serif;padding:11px 14px;border-radius:9px;cursor:pointer;
@@ -285,8 +294,22 @@
   .sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
   /* Категория витрины: подзаголовок над своей сеткой карточек. Пустая
      категория показывается родителю — ему нужно видеть, куда переносить. */
-  .sh-kat{margin-bottom:14px}
-  .sh-kat h3{margin:0 0 7px;font-size:14px;letter-spacing:.02em;color:var(--ink-2)}
+  .sh-kat{margin-bottom:8px}
+  /* Заголовок категории — кнопка: по умолчанию блок свёрнут, нажатие
+     раскрывает. Знак «+» и «−» слева, счётчик справа: сколько внутри,
+     видно не раскрывая. */
+  .sh-kat-h{display:flex;align-items:center;gap:8px;width:100%;appearance:none;
+    text-align:left;font:600 14px/1.3 inherit;color:var(--ink);cursor:pointer;
+    background:var(--sheet-2);border:1px solid var(--line);border-radius:8px;
+    padding:9px 11px;min-height:0}
+  .sh-kat-h .sh-kat-zn{display:inline-flex;align-items:center;justify-content:center;
+    width:18px;height:18px;flex:0 0 18px;border-radius:5px;background:var(--sheet);
+    border:1px solid var(--rule);font:700 13px/1 inherit;color:var(--pen)}
+  .sh-kat-h .sh-kat-nm{flex:1;min-width:0}
+  .sh-kat-h .sh-kat-n{font-size:12px;font-weight:700;color:var(--muted);
+    font-variant-numeric:tabular-nums}
+  .sh-kat-h[aria-expanded="true"]{background:var(--pen-soft);border-color:var(--pen-soft)}
+  .sh-kat-telo{padding:9px 0 2px}
   /* Выбор категории в карточке желания — рядом с полями цены. Селектор
      с .sh-card: иначе ширину перебьёт более точное правило .sh-card .sh-cena. */
   .sh-card .sh-kat-sel{width:auto;min-width:118px}
@@ -341,6 +364,25 @@
   .sh-row button.go{background:var(--green);border-color:var(--green);color:#fff}
   .sh-row button.del{color:var(--red);border-color:var(--red)}
 
+  /* Покупки: состояние видно цветом, а не только словом. Жёлтая полоса —
+     оплачено и ждёт исполнения, зелёная — исполнено, серая — отменено.
+     Полоса слева, а не фон целиком: строки стоят вплотную, и сплошная
+     заливка превратила бы список в пёстрый блок. */
+  .sh-row.st-zhdet,.sh-row.st-gotovo,.sh-row.st-otmena,.sh-row.st-rabota{
+    padding-left:9px;border-left:3px solid var(--line);border-radius:5px}
+  .sh-row.st-zhdet{border-left-color:var(--amber);background:var(--amber-soft)}
+  .sh-row.st-gotovo{border-left-color:var(--green);background:var(--green-soft)}
+  .sh-row.st-otmena{border-left-color:var(--rule)}
+  /* «взято» у задания: делается, ждут ребёнка. Синий — тот же цвет,
+     которым в трекере помечено «в работе». */
+  .sh-row.st-rabota{border-left-color:var(--pen);background:var(--pen-soft)}
+  .sh-row .sh-st{font-style:normal;font-weight:700}
+  .sh-row.st-zhdet .sh-st{color:var(--amber)}
+  .sh-row.st-gotovo .sh-st{color:var(--green)}
+  .sh-row.st-rabota .sh-st{color:var(--pen)}
+  .sh-row.st-otmena .sh-st{color:var(--muted);text-decoration:line-through}
+  .sh-row.st-otmena .sh-nm b{color:var(--muted)}
+
   .sh-itog{font-size:13px;line-height:1.5;color:var(--ink-2);margin:8px 0 0}
   .sh-itog b{color:var(--ink)}
   .sh-itog .malo{color:var(--red)}
@@ -354,6 +396,8 @@
      пишут словами, а не число. */
   .sh-prich{width:170px;min-width:120px}
   .sh-hot{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}
+  /* Выбор категории в формах «добавить задание» и «добавить желание» */
+  .sh-hot select{font:14px/1.2 inherit;padding:9px 10px;min-height:40px;max-width:180px}
   .sh-hot input{flex:1;min-width:160px;font:14px/1.35 inherit;padding:9px 10px;
     border:1px solid var(--line);border-radius:8px;min-height:40px}
   .sh-hot button{appearance:none;font:600 13px/1 inherit;padding:10px 12px;
@@ -731,9 +775,9 @@
       <div class="sh-zag">
         <h2 id="shZakazyH">Мои покупки</h2>
         <select id="shZakFiltr" class="sh-filtr" aria-label="Какие покупки показывать">
-          <option value="aktiv">кроме отменённых</option>
-          <option value="zhdut">ждут исполнения</option>
+          <option value="zhdut" selected>ждут исполнения</option>
           <option value="ispoln">исполненные</option>
+          <option value="aktiv">кроме отменённых</option>
           <option value="otmen">отменённые</option>
           <option value="vse">все</option>
         </select>
@@ -746,16 +790,36 @@
          только после приёмки родителем. -->
     <div>
       <h2>Задания от родителей</h2>
-      <div class="sh-grid" id="shZad"></div>
+      <!-- Задания тоже разбиты на категории: Уборка, Помощь по дому,
+           Уход за питомцами. Блоки свёрнуты, сетка карточек создаётся
+           внутри категории — класса sh-grid здесь поэтому нет. -->
+      <div id="shZad"></div>
       <div class="sh-hot" id="shZadNew" hidden>
         <input type="text" id="shZadTxt" maxlength="80" placeholder="Новое задание: что сделать">
         <input type="number" id="shZadNagr" min="0" step="25" placeholder="баллов" class="sh-cena">
+        <select id="shZadKat" class="sh-cena sh-kat-sel" aria-label="Категория задания">
+          <option value="">категория…</option>
+          <option value="Уборка">Уборка</option>
+          <option value="Помощь по дому">Помощь по дому</option>
+          <option value="Уход за питомцами">Уход за питомцами</option>
+        </select>
         <button type="button" id="shZadAdd">Добавить задание</button>
       </div>
     </div>
 
+    <!-- Мои задания. По умолчанию показывается только то, что в работе:
+         взято и сдано. Принятое уходит из списка, но включается фильтром. -->
     <div class="sh-box">
-      <h2 id="shMoiZadH">Мои задания</h2>
+      <div class="sh-zag">
+        <h2 id="shMoiZadH">Мои задания</h2>
+        <select id="shZadFiltr" class="sh-filtr" aria-label="Какие задания показывать">
+          <option value="rabota" selected>в работе</option>
+          <option value="vzyato">на выполнении</option>
+          <option value="sdano">на приёмке</option>
+          <option value="prinyato">принятые</option>
+          <option value="vse">все</option>
+        </select>
+      </div>
       <div id="shMoiZad"></div>
     </div>
 
@@ -786,8 +850,17 @@
       <p class="sh-pusto">Чего не хватает в магазине? Напишите — родитель
          назначит цену или объяснит, почему нет.</p>
       <div id="shZhel"></div>
+      <!-- Категорию спрашиваем сразу: с ней желание сразу встанет в нужный
+           блок витрины, когда ему назначат цену. -->
       <div class="sh-hot">
         <input type="text" id="shZhelTxt" maxlength="80" placeholder="Например: поход в кино с другом">
+        <select id="shZhelKat" class="sh-cena sh-kat-sel" aria-label="Категория желания">
+          <option value="">категория…</option>
+          <option value="Игры">Игры</option>
+          <option value="Покупки">Покупки</option>
+          <option value="Походы">Походы</option>
+          <option value="Вкусности">Вкусности</option>
+        </select>
         <button type="button" id="shZhelAdd">Добавить желание</button>
       </div>
     </div>
@@ -3207,36 +3280,92 @@
     return out;
   }
 
-  /* ── Категории витрины (решение родителя 4 декабря 2026 года) ──
+  /* ── Категории витрины ──
+     Решение родителя 4 декабря 2026 года — четыре категории у предложений,
+     6 декабря — свои три у заданий: заданий стало тринадцать, и сплошной
+     список перестал читаться.
+
      Порядок здесь задаёт и порядок блоков на витрине, и порядок строк
-     в выпадающем списке. Список тот же, что в проверке базы: пятая
-     категория, пришедшая запросом мимо страницы, туда не попадёт. */
-  var KATEGORII = ["Игры", "Покупки", "Походы", "Вкусности"];
+     в выпадающих списках. Списки те же, что в проверке базы: категория,
+     пришедшая запросом мимо страницы, в них не попадёт. */
+  var KAT_RAZV = ["Игры", "Покупки", "Походы", "Вкусности"];
+  var KAT_ZAD = ["Уборка", "Помощь по дому", "Уход за питомцами"];
   var BEZ_KAT = "Без категории";
+
+  function katSpisok(kind) { return kind === "задание" ? KAT_ZAD : KAT_RAZV; }
 
   function katOffera(o) {
     var k = String((o && o.category) || "").trim();
-    for (var i = 0; i < KATEGORII.length; i++) if (KATEGORII[i] === k) return k;
+    var spis = katSpisok(o && o.kind);
+    for (var i = 0; i < spis.length; i++) if (spis[i] === k) return k;
     return BEZ_KAT;
   }
 
   /* Выпадающий список категорий. Пустое значение — «без категории»:
      предложение может лежать вне категорий, это не ошибка. */
-  function katSelect(value) {
+  function katSelect(value, kind, podskazka) {
     var s = document.createElement("select");
     s.className = "sh-cena sh-kat-sel";
     s.title = "Категория на витрине";
     var pusto = document.createElement("option");
-    pusto.value = ""; pusto.textContent = "без категории";
+    pusto.value = ""; pusto.textContent = podskazka || "без категории";
     s.appendChild(pusto);
-    KATEGORII.forEach(function (k) {
+    katSpisok(kind).forEach(function (k) {
       var op = document.createElement("option");
       op.value = k; op.textContent = k;
       s.appendChild(op);
     });
-    var k = katOffera({ category: value });
+    var k = katOffera({ category: value, kind: kind });
     s.value = (k === BEZ_KAT) ? "" : k;
     return s;
+  }
+
+  /* Какие категории развёрнуты. По умолчанию пусто — все свёрнуты (решение
+     родителя 6 декабря 2026 года): витрина стала длинной, и с открытыми
+     блоками до «Моих покупок» приходилось долго листать.
+
+     Состояние живёт здесь, а не в разметке: shopRender перерисовывает
+     магазин по таймеру опроса, и открытая категория иначе закрывалась бы
+     сама каждые несколько секунд. */
+  var katOtkryto = {};
+
+  /* Блок одной категории: заголовок-кнопка со счётчиком и содержимое,
+     которое рисуется всегда, но скрыто у свёрнутой. Содержимое наполняет
+     переданная функция — у предложений это сетка карточек, у заданий тоже,
+     но счёт и пустой текст у них свои. */
+  function katBlok(box, kluch, podpis, skolko, napolnit) {
+    var blok = document.createElement("div");
+    blok.className = "sh-kat";
+    var otkryt = !!katOtkryto[kluch];
+
+    var h = document.createElement("button");
+    h.type = "button";
+    h.className = "sh-kat-h";
+    h.setAttribute("aria-expanded", otkryt ? "true" : "false");
+    var zn = document.createElement("span");
+    zn.className = "sh-kat-zn"; zn.textContent = otkryt ? "−" : "+";
+    var nm = document.createElement("span");
+    nm.className = "sh-kat-nm"; nm.textContent = podpis;
+    var sch = document.createElement("b");
+    sch.className = "sh-kat-n"; sch.textContent = skolko ? String(skolko) : "пусто";
+    h.appendChild(zn); h.appendChild(nm); h.appendChild(sch);
+    blok.appendChild(h);
+
+    var telo = document.createElement("div");
+    telo.className = "sh-kat-telo";
+    telo.hidden = !otkryt;
+    napolnit(telo);
+    blok.appendChild(telo);
+
+    h.addEventListener("click", function () {
+      katOtkryto[kluch] = !katOtkryto[kluch];
+      telo.hidden = !katOtkryto[kluch];
+      zn.textContent = katOtkryto[kluch] ? "−" : "+";
+      h.setAttribute("aria-expanded", katOtkryto[kluch] ? "true" : "false");
+    });
+
+    box.appendChild(blok);
+    return blok;
   }
 
   /* Покупки и задания лежат в одной таблице orders и различаются только
@@ -3260,15 +3389,32 @@
     return (typeof v === "number") ? v : 9;
   }
 
-  /* Фильтр списка покупок. По умолчанию отменённые скрыты: они не ждут
-     ни исполнения, ни оплаты, а очередь родителя из-за них теряется. */
-  var shZakFiltr = "aktiv";
+  /* Фильтр списка покупок. По умолчанию — только оплаченные, то есть те,
+     что ждут исполнения (решение родителя 6 декабря 2026 года): список
+     нужен как очередь дел, а исполненное и отменённое в ней только мешает.
+     Остальное включается в том же выпадающем списке. */
+  var shZakFiltr = "zhdut";
   function zakFiltr(status) {
     if (shZakFiltr === "vse") return true;
     if (shZakFiltr === "zhdut") return status === "оплачено";
     if (shZakFiltr === "ispoln") return status === "исполнено";
     if (shZakFiltr === "otmen") return status === "отменено";
     return status !== "отменено";
+  }
+
+  /* Фильтр «моих заданий». По умолчанию — только то, что в работе: взято
+     (делается) и сдано (ждёт приёмки). Принятое уходит из списка, но
+     остаётся доступным через тот же выпадающий список.
+
+     Задания дня в трекере этот фильтр не трогает: там нужны все три
+     состояния, иначе счётчик «2 из 3 принято» потерял бы смысл. */
+  var shZadFiltr = "rabota";
+  function zadFiltr(status) {
+    if (shZadFiltr === "vse") return true;
+    if (shZadFiltr === "vzyato") return status === "взято";
+    if (shZadFiltr === "sdano") return status === "сдано";
+    if (shZadFiltr === "prinyato") return status === "исполнено";
+    return status === "взято" || status === "сдано";
   }
 
   /* ── Убрать предложение (только родитель) ──
@@ -3361,12 +3507,22 @@
       ? "" : o.reward_task;
     ofEl("ofCeny").hidden = zad;
     ofEl("ofNagrBox").hidden = !zad;
-    /* Категория есть только у развлечений: задания живут своим списком,
-       делить их на группы незачем. Здесь же предложение и переносят
-       из категории в категорию. */
-    ofEl("ofKatBox").hidden = zad;
+    /* Категории есть и у предложений, и у заданий, но списки разные —
+       поэтому выпадающий список заполняется здесь, по виду. Здесь же
+       предложение и переносят из категории в категорию. */
+    ofEl("ofKatBox").hidden = false;
+    var sel = ofEl("ofKat");
+    sel.innerHTML = "";
+    var pusto = document.createElement("option");
+    pusto.value = ""; pusto.textContent = "без категории";
+    sel.appendChild(pusto);
+    katSpisok(o.kind).forEach(function (k) {
+      var op = document.createElement("option");
+      op.value = k; op.textContent = k;
+      sel.appendChild(op);
+    });
     var kat = katOffera(o);
-    ofEl("ofKat").value = (kat === BEZ_KAT) ? "" : kat;
+    sel.value = (kat === BEZ_KAT) ? "" : kat;
     ofEl("ofRaz").checked = !o.repeatable;
     ofEl("ofEach").checked = !!o.each_pays;
     ofOshibka("");
@@ -3381,7 +3537,8 @@
     var body = { title: name,
                  descr: ofEl("ofDescr").value.trim() || null,
                  repeatable: !ofEl("ofRaz").checked,
-                 each_pays: !!ofEl("ofEach").checked };
+                 each_pays: !!ofEl("ofEach").checked,
+                 category: ofEl("ofKat").value || null };
     if (o.kind === "задание") {
       var n = ofCeloe(ofEl("ofNagr").value);
       if (n === null || n <= 0) { ofOshibka("Награда — целое число больше нуля."); return; }
@@ -3398,7 +3555,6 @@
       }
       body.price_study = cs;
       body.price_task = ct;
-      body.category = ofEl("ofKat").value || null;
       if (o.status === "желание" && cs + ct > 0) body.status = "активно";
     }
     shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id,
@@ -3516,7 +3672,7 @@
       /* Категория задаётся здесь же: иначе оформленное желание попадало бы
          на витрину в «Без категории», и его пришлось бы переносить вторым
          действием, через окно правки. */
-      var selK = katSelect(o.category);
+      var selK = katSelect(o.category, "развлечение");
       buy.appendChild(selK);
 
       var ok = document.createElement("button");
@@ -3555,14 +3711,27 @@
   }
 
   /* ── Строка списка (корзина, заказы) ── */
-  function shopRow(box, name, podpis, cena, knopki) {
+  /* sost — состояние строки: { k: "zhdet" | "gotovo" | "otmena", m: "оплачено" }.
+     Класс красит полосу слева, метка m идёт первой в подписи тем же цветом.
+     Без sost строка рисуется как прежде — так её используют корзина, архив
+     и денежные итоги, где цветового состояния нет. */
+  function shopRow(box, name, podpis, cena, knopki, sost) {
     var row = document.createElement("div");
-    row.className = "sh-row";
+    row.className = "sh-row" + (sost && sost.k ? " st-" + sost.k : "");
     var nm = document.createElement("div");
     nm.className = "sh-nm";
     var b = document.createElement("b"); b.textContent = name; nm.appendChild(b);
-    if (podpis) {
-      var s = document.createElement("span"); s.textContent = podpis; nm.appendChild(s);
+    if (podpis || (sost && sost.m)) {
+      var s = document.createElement("span");
+      if (sost && sost.m) {
+        var st = document.createElement("i");
+        st.className = "sh-st"; st.textContent = sost.m;
+        s.appendChild(st);
+        if (podpis) s.appendChild(document.createTextNode(" · " + podpis));
+      } else {
+        s.textContent = podpis;
+      }
+      nm.appendChild(s);
     }
     row.appendChild(nm);
     if (cena !== null && cena !== undefined) {
@@ -3650,32 +3819,28 @@
        это не категория, а остаток. */
     list.innerHTML = "";
     var po = {}, vsego = 0;
-    KATEGORII.forEach(function (k) { po[k] = []; });
+    KAT_RAZV.forEach(function (k) { po[k] = []; });
     po[BEZ_KAT] = [];
     SHOP.offers.forEach(function (o) {
       if (o.status !== "активно" || o.kind !== "развлечение") return;
       po[katOffera(o)].push(o);
       vsego++;
     });
-    KATEGORII.concat([BEZ_KAT]).forEach(function (k) {
+    KAT_RAZV.concat([BEZ_KAT]).forEach(function (k) {
       var spis = po[k];
       if (!spis.length && (!parentMode || k === BEZ_KAT)) return;
-      var box = document.createElement("div");
-      box.className = "sh-kat";
-      var h = document.createElement("h3");
-      h.textContent = k + (spis.length ? " · " + spis.length : "");
-      box.appendChild(h);
-      if (!spis.length) {
-        var pu = document.createElement("div");
-        pu.className = "sh-pusto"; pu.textContent = "Пока пусто";
-        box.appendChild(pu);
-      } else {
+      katBlok(list, "razv:" + k, k, spis.length, function (telo) {
+        if (!spis.length) {
+          var pu = document.createElement("div");
+          pu.className = "sh-pusto"; pu.textContent = "Пока пусто";
+          telo.appendChild(pu);
+          return;
+        }
         var grid = document.createElement("div");
         grid.className = "sh-grid";
         spis.forEach(function (o) { grid.appendChild(shopCard(o)); });
-        box.appendChild(grid);
-      }
-      list.appendChild(box);
+        telo.appendChild(grid);
+      });
     });
     if (!vsego && !parentMode) {
       list.innerHTML = '<div class="sh-pusto">Пока ничего не продаётся.</div>';
@@ -3714,7 +3879,11 @@
          у старых — одна, как было до 3 декабря 2026 года. */
       var ps = Number(o.pay_study) || 0, pt = Number(o.pay_task) || 0;
       var chem = (ps || pt) ? shopCenaText(ps, pt) : valuta(o.currency);
-      var pod = o.status + (kogda ? " · " + ledDate(kogda) : "") + " · " + chem;
+      var pod = (kogda ? ledDate(kogda) + " · " : "") + chem;
+      /* Статус — цветной меткой: «оплачено» (ждёт исполнения) и «исполнено»
+         в одном списке по одному слову различались плохо. */
+      var sost = { m: o.status, k: o.status === "исполнено" ? "gotovo"
+                                 : o.status === "отменено" ? "otmena" : "zhdet" };
       var kn = [];
       if (parentMode && o.status === "оплачено") {
         kn.push({ text: "исполнено", go: true, fn: function () {
@@ -3725,7 +3894,7 @@
                   "Отменено, баллы вернулись");
         } });
       }
-      shopRow(zb, of ? of.title : "предложение " + o.offer_id, pod, o.price, kn);
+      shopRow(zb, of ? of.title : "предложение " + o.offer_id, pod, o.price, kn, sost);
     });
 
     /* Желания */
@@ -3884,21 +4053,29 @@
   /* Строка задания. От shopRow отличается полем награды у кнопки «принять». */
   function zadRow(box, o) {
     var of = offerOf(o.offer_id);
-    var pod = o.status + (o.planned_date ? " · " + shortHuman(o.planned_date) : "");
+    var pod = (o.planned_date ? shortHuman(o.planned_date) : "");
     /* Замечание родителя видно и после приёмки, и после отклонения:
        во втором случае это единственное, из чего понятно, что переделать. */
     if (o.note) {
-      pod += " · " + (o.status === "взято" ? "переделать: " : "") + o.note;
+      pod += (pod ? " · " : "") + (o.status === "взято" ? "переделать: " : "") + o.note;
     }
+    /* Цвет состояния — как в покупках (просьба родителя 6 декабря 2026 года):
+       синий — делается, жёлтый — ждёт приёмки, зелёный — принято. */
+    var klass = o.status === "исполнено" ? "st-gotovo"
+              : o.status === "сдано" ? "st-zhdet" : "st-rabota";
     var row = document.createElement("div");
-    row.className = "sh-row";
+    row.className = "sh-row " + klass;
 
     var nm = document.createElement("div");
     nm.className = "sh-nm";
     var b = document.createElement("b");
     b.textContent = of ? of.title : "задание " + o.offer_id;
     var s = document.createElement("span");
-    s.textContent = pod;
+    var st = document.createElement("i");
+    st.className = "sh-st";
+    st.textContent = o.status === "исполнено" ? "принято" : o.status;
+    s.appendChild(st);
+    if (pod) s.appendChild(document.createTextNode(" · " + pod));
     nm.appendChild(b); nm.appendChild(s);
     row.appendChild(nm);
 
@@ -3953,10 +4130,18 @@
     box.innerHTML = "";
     shEl("shZadNew").hidden = !parentMode;
 
-    var est = 0;
+    /* Задания тоже по категориям и тоже свёрнуты: Уборка, Помощь по дому,
+       Уход за питомцами (решение родителя 6 декабря 2026 года). */
+    var poZad = {}, est = 0;
+    KAT_ZAD.forEach(function (k) { poZad[k] = []; });
+    poZad[BEZ_KAT] = [];
     SHOP.offers.forEach(function (o) {
       if (o.kind !== "задание" || o.status !== "активно") return;
+      poZad[katOffera(o)].push(o);
       est++;
+    });
+
+    function zadKarta(o) {
       var card = document.createElement("div");
       card.className = "sh-card";
 
@@ -4009,7 +4194,24 @@
         buy.appendChild(shopDelBtn(o));
       }
       card.appendChild(buy);
-      box.appendChild(card);
+      return card;
+    }
+
+    KAT_ZAD.concat([BEZ_KAT]).forEach(function (k) {
+      var spis = poZad[k];
+      if (!spis.length && (!parentMode || k === BEZ_KAT)) return;
+      katBlok(box, "zad:" + k, k, spis.length, function (telo) {
+        if (!spis.length) {
+          var pu = document.createElement("div");
+          pu.className = "sh-pusto"; pu.textContent = "Пока пусто";
+          telo.appendChild(pu);
+          return;
+        }
+        var grid = document.createElement("div");
+        grid.className = "sh-grid";
+        spis.forEach(function (o) { grid.appendChild(zadKarta(o)); });
+        telo.appendChild(grid);
+      });
     });
     if (!est) box.innerHTML = '<div class="sh-pusto">Заданий пока нет.</div>';
 
@@ -4017,13 +4219,17 @@
     shEl("shMoiZadH").textContent = parentMode
       ? "Задания · " + (kto ? kto.name : sid) : "Мои задания";
     moi.innerHTML = "";
-    var mz = zadMoi(null);
+    var mz = zadMoi(null).filter(function (o) { return zadFiltr(o.status); });
     var por = { "сдано": 0, "взято": 1, "исполнено": 2 };
     mz.sort(function (a, b) {
       var d = poMestu(por, a.status) - poMestu(por, b.status);
       return d !== 0 ? d : String(a.planned_date) < String(b.planned_date) ? 1 : -1;
     });
-    if (!mz.length) moi.innerHTML = '<div class="sh-pusto">Взятых заданий нет.</div>';
+    if (!mz.length) {
+      moi.innerHTML = '<div class="sh-pusto">'
+        + (shZadFiltr === "rabota" ? "Заданий в работе нет." : "В этом списке пусто.")
+        + "</div>";
+    }
     mz.slice(0, 40).forEach(function (o) { zadRow(moi, o); });
   }
 
@@ -4184,7 +4390,11 @@
     /* Выбор фильтра покупок ничего не грузит: заказы уже в SHOP, меняется
        только то, что из них показано. */
     if (shEl("shZakFiltr")) shEl("shZakFiltr").addEventListener("change", function () {
-      shZakFiltr = shEl("shZakFiltr").value || "aktiv";
+      shZakFiltr = shEl("shZakFiltr").value || "zhdut";
+      shopRender();
+    });
+    if (shEl("shZadFiltr")) shEl("shZadFiltr").addEventListener("change", function () {
+      shZadFiltr = shEl("shZadFiltr").value || "rabota";
       shopRender();
     });
     if (shEl("ofSave")) shEl("ofSave").addEventListener("click", ofSave);
@@ -4209,24 +4419,33 @@
     if (shEl("shZadAdd")) shEl("shZadAdd").addEventListener("click", function () {
       var txt = shEl("shZadTxt").value.trim();
       var n = Math.round(Number(shEl("shZadNagr").value));
+      var kat = shEl("shZadKat") ? shEl("shZadKat").value : "";
       if (!txt) { toast("Напишите, что сделать"); return; }
       if (!n || isNaN(n) || n < 0) { toast("Нужна награда в баллах"); return; }
+      if (!kat) { toast("Выберите категорию задания"); return; }
       shopReq(sb.url + "/rest/v1/offers", {
         method: "POST",
         body: JSON.stringify([{ title: txt, kind: "задание", reward_task: n,
-                                status: "активно", repeatable: true }])
+                                category: kat, status: "активно", repeatable: true }])
       }, "Задание добавлено");
       shEl("shZadTxt").value = ""; shEl("shZadNagr").value = "";
+      if (shEl("shZadKat")) shEl("shZadKat").value = "";
     });
+    /* Категория у желания спрашивается сразу (решение родителя 6 декабря
+       2026 года): без неё оформленное желание попадало на витрину
+       в «Без категории», и его приходилось переносить отдельно. */
     if (shEl("shZhelAdd")) shEl("shZhelAdd").addEventListener("click", function () {
       var txt = shEl("shZhelTxt").value.trim();
+      var kat = shEl("shZhelKat") ? shEl("shZhelKat").value : "";
       if (!txt) { toast("Напишите, чего хочется"); return; }
+      if (!kat) { toast("Выберите категорию: куда это встанет на витрине"); return; }
       shopReq(sb.url + "/rest/v1/offers", {
         method: "POST",
         body: JSON.stringify([{ title: txt, status: "желание", kind: "развлечение",
-                                student_code: sid }])
+                                category: kat, student_code: sid }])
       }, "Желание добавлено");
       shEl("shZhelTxt").value = "";
+      if (shEl("shZhelKat")) shEl("shZhelKat").value = "";
     });
     if (location.hash === "#magazin") setTimeout(function () { shopShow(true); }, 400);
     window.addEventListener("hashchange", function () {
