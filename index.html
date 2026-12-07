@@ -349,7 +349,29 @@
   .of-dlg .of-ch{display:flex;gap:8px;align-items:flex-start;font-size:13px;
     line-height:1.4;color:var(--ink-2);margin-bottom:8px}
   .of-dlg #ofSave{background:var(--green);border-color:var(--green);color:#fff}
-  @media (max-width:420px){ .of-dlg .of-dve{flex-direction:column;gap:0} }
+  .of-dlg .of-tri{display:flex;gap:10px}
+  .of-dlg .of-tri .of-f{flex:1;min-width:0}
+  /* Дни недели — семь мелких переключателей в строку: расписание читается
+     целиком, без выпадающих списков. */
+  .of-dlg .of-dni{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+  .of-dlg .of-dni label{display:flex;align-items:center;gap:5px;font-size:13px;
+    padding:7px 9px;border:1px solid var(--line);border-radius:8px;
+    background:var(--sheet-2);min-height:38px}
+  .of-dlg #ofZadBox{border-top:1px solid var(--rule);margin-top:4px;padding-top:10px}
+  @media (max-width:420px){ .of-dlg .of-dve,.of-dlg .of-tri{flex-direction:column;gap:0} }
+
+  /* Окно категорий: список с переименованием и строка добавления. */
+  .kt-dlg{max-width:min(520px,calc(100vw - 32px))}
+  .kt-grp{margin-bottom:14px}
+  .kt-grp h4{margin:0 0 6px;font-size:12px;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--muted)}
+  .kt-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .kt-row input{flex:1;min-width:0;font:14px/1.35 inherit;padding:8px 10px;min-height:38px;
+    border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
+  .kt-row .kt-n{font-size:12px;color:var(--muted);min-width:64px;text-align:right}
+  .kt-new{display:flex;gap:8px;margin-top:8px}
+  .kt-new input{flex:1;min-width:0;font:14px/1.35 inherit;padding:8px 10px;min-height:38px;
+    border:1px solid var(--line);border-radius:8px;background:var(--sheet);color:var(--ink)}
 
   .sh-row{display:flex;gap:8px;align-items:center;justify-content:space-between;
     padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.35}
@@ -584,6 +606,14 @@
         <div id="lgTodoList"></div>
       </div>
 
+      <!-- Серии: задание сделано нужное число раз за неделю или месяц.
+           Премию раскладывают между кошельками прямо здесь — это условие
+           ТЗ: часть за учёбу, часть за задания. -->
+      <div class="lg-todo" id="lgSer" hidden>
+        <p>Серии, за которые пора начислить премию</p>
+        <div id="lgSerList"></div>
+      </div>
+
       <!-- Поиск идёт по человеческой подписи записи: предмет, тема, вид урока,
            причина, дата, сумма. Слова можно вводить в любом порядке и обрывать:
            «мат дроб» находит математику про дроби. -->
@@ -692,20 +722,96 @@
           <option value="Вкусности">Вкусности</option>
         </select></label>
 
-      <label class="of-ch"><input type="checkbox" id="ofRaz">
+      <label class="of-ch" id="ofRazBox"><input type="checkbox" id="ofRaz">
         разовое: уходит из продажи сразу при покупке</label>
-      <label class="of-ch"><input type="checkbox" id="ofEach">
+      <label class="of-ch" id="ofEachBox"><input type="checkbox" id="ofEach">
         каждый платит за себя</label>
 
-      <p class="tf-rule">Покупка списывает обе суммы сразу: чтобы купить,
+      <!-- Всё, что ниже, — только у заданий: вид, расписание, кому и серия.
+           У развлечения этих полей нет, поэтому блок целиком скрывается. -->
+      <div id="ofZadBox" hidden>
+        <div class="of-dve">
+          <label class="of-f"><span>Вид задания</span>
+            <select id="ofMode">
+              <option value="постоянное">постоянное — всегда в списке</option>
+              <option value="разовое">разовое — после приёмки в архив</option>
+              <option value="по расписанию">по расписанию</option>
+            </select></label>
+          <label class="of-f"><span>Кому</span>
+            <select id="ofKomu">
+              <option value="">любому — кто первый возьмёт</option>
+              <option value="each">каждому — могут взять оба</option>
+              <option value="s1">только Лёше</option>
+              <option value="s2">только Юре</option>
+            </select></label>
+        </div>
+
+        <div id="ofRaspBox" hidden>
+          <label class="of-f"><span>Как часто</span>
+            <select id="ofPovtor">
+              <option value="каждый день">каждый выбранный день</option>
+              <option value="раз в неделю">раз в неделю</option>
+              <option value="раз в 2 недели">раз в 2 недели</option>
+              <option value="раз в месяц">раз в месяц</option>
+            </select></label>
+          <div class="of-dni" id="ofDni">
+            <label><input type="checkbox" value="1">пн</label>
+            <label><input type="checkbox" value="2">вт</label>
+            <label><input type="checkbox" value="3">ср</label>
+            <label><input type="checkbox" value="4">чт</label>
+            <label><input type="checkbox" value="5">пт</label>
+            <label><input type="checkbox" value="6">сб</label>
+            <label><input type="checkbox" value="7">вс</label>
+          </div>
+        </div>
+
+        <label class="of-ch"><input type="checkbox" id="ofAuto">
+          обязательное: встаёт в день само, отказаться нельзя</label>
+
+        <label class="of-ch"><input type="checkbox" id="ofSer">
+          серийное: премия за несколько выполнений</label>
+        <div class="of-tri" id="ofSerBox" hidden>
+          <label class="of-f"><span>За период</span>
+            <select id="ofSerPer">
+              <option value="неделя">неделю</option>
+              <option value="месяц">месяц</option>
+            </select></label>
+          <label class="of-f"><span>Сколько раз</span>
+            <input type="number" id="ofSerRaz" min="1" step="1"></label>
+          <label class="of-f"><span>Премия, баллов</span>
+            <input type="number" id="ofSerPrem" min="0" step="50"></label>
+        </div>
+      </div>
+
+      <p class="tf-rule" id="ofRule">Покупка списывает обе суммы сразу: чтобы купить,
          должно хватать и учебных баллов, и баллов за задания. Ноль в одном
          из полей — эта часть цены не нужна. Уже оплаченные заказы новая цена
          не пересчитывает.</p>
+      <p class="tf-rule" id="ofRuleZad" hidden>Обязательное задание появляется
+         в дне само и снимается только родителем. Премия за серию начисляется
+         из журнала: там же её раскладывают между баллами за учёбу и за задания.</p>
       <div class="tf-err" id="ofErr" hidden></div>
 
       <div class="acts">
         <button type="button" id="ofSave">Сохранить</button>
         <button type="submit" id="ofClose">Отмена</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Категории витрины и заданий. Родитель заводит их сам: списка
+       в коде больше нет, он лежит в таблице kategorii. Переименование
+       доезжает до предложений само — они ссылаются на имя категории. -->
+  <dialog id="katDlg" class="pm-dlg kt-dlg">
+    <form id="katForm" method="dialog">
+      <h3>Категории</h3>
+      <p id="katWhat">Переименуйте прямо в поле и нажмите «Сохранить».
+         Категорию, в которой что-то лежит, база удалить не даст.</p>
+      <div id="katList"></div>
+      <div class="tf-err" id="katErr" hidden></div>
+      <div class="acts">
+        <button type="button" id="katSave">Сохранить</button>
+        <button type="submit" id="katClose">Закрыть</button>
       </div>
     </form>
   </dialog>
@@ -794,16 +900,12 @@
            Уход за питомцами. Блоки свёрнуты, сетка карточек создаётся
            внутри категории — класса sh-grid здесь поэтому нет. -->
       <div id="shZad"></div>
+      <!-- Новое задание заводится в том же окне, что и правка: у задания
+           теперь вид, расписание, признаки и серия — в строку они не влезают
+           и, главное, задаются один раз, при заведении. -->
       <div class="sh-hot" id="shZadNew" hidden>
-        <input type="text" id="shZadTxt" maxlength="80" placeholder="Новое задание: что сделать">
-        <input type="number" id="shZadNagr" min="0" step="25" placeholder="баллов" class="sh-cena">
-        <select id="shZadKat" class="sh-cena sh-kat-sel" aria-label="Категория задания">
-          <option value="">категория…</option>
-          <option value="Уборка">Уборка</option>
-          <option value="Помощь по дому">Помощь по дому</option>
-          <option value="Уход за питомцами">Уход за питомцами</option>
-        </select>
-        <button type="button" id="shZadAdd">Добавить задание</button>
+        <button type="button" id="shZadAdd">Новое задание</button>
+        <button type="button" id="shKatBtn">Категории</button>
       </div>
     </div>
 
@@ -1536,6 +1638,10 @@
     if (r.source_type === "задание") {
       return (r.reverts_id || r.delta < 0) ? "начисление отменено" : "задание принято";
     }
+    /* Премия за серию: задание сделано нужное число раз за период. */
+    if (r.source_type === "серия") {
+      return (r.reverts_id || r.delta < 0) ? "премия за серию отменена" : "премия за серию";
+    }
     /* Обмен баллов на деньги: минус — поданная заявка, плюс — её отказ. */
     if (r.source_type === "деньги") {
       return (r.reverts_id || r.delta > 0) ? "заявка отклонена, баллы вернулись"
@@ -1726,6 +1832,156 @@
       + "-" + (den < 10 ? "0" + den : den);
   }
 
+  /* ── Задания: расписание, обязательные и серии (7 декабря 2026 года) ──
+     Правило «попадает ли задание на этот день» нужно в трёх местах сразу:
+     на витрине, в автодобавлении обязательных и в подсчёте серий. Поэтому
+     оно живёт здесь, рядом с проверками, а не в трёх местах страницы.
+
+     Дни недели в задании хранятся числами, 1 — понедельник, 7 — воскресенье:
+     так же их считает isodow в базе, и путаницы с нулевым воскресеньем
+     из JavaScript не возникает. */
+  function denNedeli(d) {
+    var p = String(d || "").split("-");
+    if (p.length !== 3) return 0;
+    var t = Date.UTC(+p[0], +p[1] - 1, +p[2]);
+    if (isNaN(t)) return 0;
+    var n = new Date(t).getUTCDay();
+    return n === 0 ? 7 : n;
+  }
+
+  function pervoeChislo(d) { return String(d || "").slice(0, 7) + "-01"; }
+
+  /* Последний день месяца: первое число следующего минус день. */
+  function konecMesyaca(d) {
+    var p = String(pervoeChislo(d)).split("-");
+    if (p.length !== 3) return "";
+    var god = +p[0], mes = +p[1];
+    if (mes === 12) { god++; mes = 1; } else { mes++; }
+    var sled = god + "-" + (mes < 10 ? "0" + mes : mes) + "-01";
+    return plusDnej(sled, -1);
+  }
+
+  /* Первый день периода, попадающий в расписание: по нему решается
+     «раз в неделю» и «раз в месяц» — задание встаёт на первый свой день,
+     а не на каждый. */
+  function pervyjPoRaspisaniyu(dni, ot, do_) {
+    var d = ot;
+    for (var i = 0; i < 40 && d <= do_; i++) {
+      if (vSpiske(dni, denNedeli(d))) return d;
+      d = plusDnej(d, 1);
+    }
+    return "";
+  }
+
+  function vSpiske(spisok, n) {
+    var a = spisok || [];
+    for (var i = 0; i < a.length; i++) { if (Number(a[i]) === n) return true; }
+    return false;
+  }
+
+  /* Понедельник 5 января 2026 года — точка отсчёта для «раз в 2 недели».
+     Нужна опора, иначе «через неделю» не от чего считать. */
+  var YAKOR_2N = "2026-01-05";
+
+  function nedelOt(pn) {
+    var a = Date.UTC(+pn.slice(0, 4), +pn.slice(5, 7) - 1, +pn.slice(8, 10));
+    var b = Date.UTC(+YAKOR_2N.slice(0, 4), +YAKOR_2N.slice(5, 7) - 1, +YAKOR_2N.slice(8, 10));
+    return Math.round((a - b) / 604800000);
+  }
+
+  /* Показывается ли задание в этот день. Постоянное и разовое — всегда;
+     по расписанию — только в свои дни. */
+  function vDen(offer, d) {
+    var o = offer || {};
+    if (o.task_mode !== "по расписанию") return true;
+    if (!d) return false;
+    if (!vSpiske(o.days, denNedeli(d))) return false;
+    var pn = nedelyaPn(d);
+    if (o.repeat_every === "каждый день") return true;
+    if (o.repeat_every === "раз в неделю") {
+      return d === pervyjPoRaspisaniyu(o.days, pn, plusDnej(pn, 6));
+    }
+    if (o.repeat_every === "раз в 2 недели") {
+      if (nedelOt(pn) % 2 !== 0) return false;
+      return d === pervyjPoRaspisaniyu(o.days, pn, plusDnej(pn, 6));
+    }
+    if (o.repeat_every === "раз в месяц") {
+      return d === pervyjPoRaspisaniyu(o.days, pervoeChislo(d), konecMesyaca(d));
+    }
+    return true;
+  }
+
+  /* Кому адресовано задание: названному ученику, либо обоим. */
+  function komuZadanie(offer, vse) {
+    var o = offer || {};
+    if (o.only_for) return [o.only_for];
+    return (vse || ["s1", "s2"]).slice(0);
+  }
+
+  /* Период серии, в который попадает день: неделя с понедельника
+     или календарный месяц. */
+  function seriaPeriod(offer, d) {
+    var o = offer || {};
+    if (o.serial_period === "месяц") {
+      return { s: pervoeChislo(d), e: konecMesyaca(d) };
+    }
+    var pn = nedelyaPn(d);
+    return { s: pn, e: plusDnej(pn, 6) };
+  }
+
+  /* Сколько раз задание выполнено за период. Считаем по дню, на который
+     задание бралось: премия за то, что делалось по дням, а не за то,
+     когда родитель принял. */
+  function seriaSdelano(orders, offerId, student, ot, do_) {
+    var n = 0;
+    (orders || []).forEach(function (r) {
+      if (Number(r.offer_id) !== Number(offerId)) return;
+      if (r.student !== student) return;
+      if (r.status !== "исполнено") return;
+      var d = String(r.planned_date || "");
+      if (!d || d < ot || d > do_) return;
+      n++;
+    });
+    return n;
+  }
+
+  /* Серии, за которые пора платить: набранные и ещё не оплаченные.
+     Смотрим текущий период и предыдущий — премию за прошлую неделю
+     начисляют в понедельник, и из очереди она исчезать не должна. */
+  function seriiOcheredi(offers, orders, ledger, o) {
+    o = o || {};
+    var den = o.today || "";
+    var kto = o.students || ["s1", "s2"];
+    var out = [];
+    (offers || []).forEach(function (of) {
+      if (of.kind !== "задание" || !of.serial_period) return;
+      var periody = [seriaPeriod(of, den)];
+      var ranshe = of.serial_period === "месяц"
+        ? plusDnej(pervoeChislo(den), -1)
+        : plusDnej(nedelyaPn(den), -1);
+      periody.push(seriaPeriod(of, ranshe));
+      komuZadanie(of, kto).forEach(function (st) {
+        periody.forEach(function (p) {
+          var sdelano = seriaSdelano(orders, of.id, st, p.s, p.e);
+          if (sdelano < of.serial_times) return;
+          var ist = of.id + ":" + p.s, oplacheno = 0;
+          (ledger || []).forEach(function (r) {
+            if (r.student !== st || r.source_type !== "серия") return;
+            if (String(r.source_id) !== ist) return;
+            oplacheno += Number(r.delta) || 0;
+          });
+          if (oplacheno > 0) return;
+          out.push({ offer_id: of.id, title: of.title, student: st,
+                     period: of.serial_period, ot: p.s, po: p.e,
+                     sdelano: sdelano, nuzhno: of.serial_times,
+                     premiya: of.serial_bonus });
+        });
+      });
+    });
+    out.sort(function (a, b) { return a.ot < b.ot ? -1 : a.ot > b.ot ? 1 : 0; });
+    return out;
+  }
+
   function limitOstatok(payouts, o) {
     o = o || {};
     var limit = (o.limit === undefined || o.limit === null) ? 1000 : o.limit;
@@ -1753,6 +2009,7 @@
     "день":    "премии за дневную норму",
     "неделя":  "за недели без долгов",   /* отменено 03.12.2026, записей нет */
     "задание": "за задания по дому",
+    "серия":   "премии за серии заданий",
     "ручное":  "поощрения и штрафы",
     "покупка": "покупки в магазине",
     "деньги":  "вывод в рубли"
@@ -1823,6 +2080,13 @@
     dnejDoCeli: dnejDoCeli,
     korzina: korzina,
     nedelyaPn: nedelyaPn,
+    plusDnej: plusDnej,
+    denNedeli: denNedeli,
+    vDen: vDen,
+    komuZadanie: komuZadanie,
+    seriaPeriod: seriaPeriod,
+    seriaSdelano: seriaSdelano,
+    seriiOcheredi: seriiOcheredi,
     limitOstatok: limitOstatok,
     itogiMesyaca: itogiMesyaca,
     dejstvie: dejstvie,
@@ -2593,7 +2857,7 @@
        на кошелёк. Чтобы две строки подряд не выглядели как двойное
        списание, в каждой пишем и её долю, и всю цену: «150 из 225». */
     if (r.source_type === "покупка" || r.source_type === "задание"
-        || r.source_type === "деньги") {
+        || r.source_type === "деньги" || r.source_type === "серия") {
       var chistiy = String(r.reason || "Запись").replace(/^[^:]+:\s*/, "");
       var dolya = "";
       if (r.source_type === "покупка") {
@@ -2747,6 +3011,59 @@
       row.appendChild(r); row.appendChild(btn);
       tdList.appendChild(row);
     });
+
+    /* Серии: задание выполнено нужное число раз за период. Премию считает
+       bally.js по заказам, а раскладывает по кошелькам родитель — здесь,
+       двумя полями. База вторую премию за тот же период не пропустит. */
+    var serBox = lgEl("lgSer"), serList = lgEl("lgSerList");
+    var serii = (parentMode && shopOk && window.BALLY.seriiOcheredi)
+      ? window.BALLY.seriiOcheredi(SHOP.offers, SHOP.orders, LED,
+          { today: realToday(), students: [sid] })
+      : [];
+    if (serBox) {
+      serBox.hidden = !serii.length;
+      serList.innerHTML = "";
+      serii.forEach(function (s) {
+        var row2 = document.createElement("div");
+        row2.className = "lg-row";
+        var r2 = document.createElement("span");
+        r2.className = "lg-r";
+        r2.textContent = s.title + " — " + s.sdelano + " из " + s.nuzhno
+          + " за " + (s.period === "месяц" ? "месяц" : "неделю")
+          + " с " + ledDate(s.ot) + " · премия " + s.premiya;
+        row2.appendChild(r2);
+
+        /* Две части премии: сколько пойдёт в баллы за учёбу и сколько
+           в баллы за задания. По умолчанию вся премия — за задания:
+           серия и набирается заданиями. */
+        var uch = document.createElement("input");
+        uch.type = "number"; uch.min = "0"; uch.step = "50";
+        uch.className = "sh-cena"; uch.value = 0; uch.title = "в баллы за учёбу";
+        var zad = document.createElement("input");
+        zad.type = "number"; zad.min = "0"; zad.step = "50";
+        zad.className = "sh-cena"; zad.value = s.premiya; zad.title = "в баллы за задания";
+        row2.appendChild(uch); row2.appendChild(zad);
+
+        var b2 = document.createElement("button");
+        b2.type = "button"; b2.className = "lg-pay";
+        b2.textContent = "начислить";
+        b2.addEventListener("click", function () {
+          var a = Math.round(Number(uch.value) || 0), b = Math.round(Number(zad.value) || 0);
+          if (a < 0 || b < 0) { toast("Части премии не бывают отрицательными"); return; }
+          if (a + b !== s.premiya) {
+            toast("Вместе должно получиться " + s.premiya + ", а вышло " + (a + b));
+            return;
+          }
+          shopRpc("nachislit_seriyu",
+                  { p_offer_id: s.offer_id, p_student: s.student,
+                    p_period_start: s.ot, p_study: a, p_task: b },
+                  "Премия за серию начислена");
+          lgDlg.close("");
+        });
+        row2.appendChild(b2);
+        serList.appendChild(row2);
+      });
+    }
 
     /* История. Отменённые записи зачёркнуты: видно и начисление, и его отмену. */
     var list = lgEl("lgList"), stat = lgEl("lgStat"), more = lgEl("lgMore");
@@ -3266,17 +3583,29 @@
         fetch(sb.url + "/rest/v1/orders?select=*&order=id.desc&limit=200", { headers: h }),
         /* Заявки на вывод. Таблицы может ещё не быть (этап 7 не выкачен) —
            тогда просто не показываем раздел денег, остальное работает. */
-        fetch(sb.url + "/rest/v1/payouts?select=*&order=id.desc&limit=100", { headers: h })
+        fetch(sb.url + "/rest/v1/payouts?select=*&order=id.desc&limit=100", { headers: h }),
+        /* Справочник категорий. Его может ещё не быть (schema-20 не выкачена) —
+           тогда работаем на встроенном списке, как раньше. */
+        fetch(sb.url + "/rest/v1/kategorii?select=*&order=kind,poryadok,name", { headers: h })
       ]);
     }).then(function (rr) {
       if (!rr[0].ok || !rr[1].ok) throw new Error("магазина нет");
       return Promise.all([rr[0].json(), rr[1].json(),
-                          rr[2].ok ? rr[2].json() : Promise.resolve(null)]);
+                          rr[2].ok ? rr[2].json() : Promise.resolve(null),
+                          rr[3].ok ? rr[3].json() : Promise.resolve(null)]);
     }).then(function (dd) {
-      SHOP = { offers: dd[0] || [], orders: dd[1] || [], payouts: dd[2] };
+      SHOP = { offers: dd[0] || [], orders: dd[1] || [], payouts: dd[2],
+               kat: dd[3] || null };
       shopOk = true; shopBusy = false;
+      /* Обязательные задания встают в день сами — но только после того,
+         как магазин прочитан: иначе не из чего понять, что уже заведено. */
+      zadAvto();
       shopRender();
-    }).catch(function () {
+    }).catch(function (e) {
+      /* Причину запоминаем: «Магазин не открылся» одинаково выглядит
+         и при обрыве связи, и при ошибке в самой отрисовке. В консоли
+         браузера её видно как window.__shopErr. */
+      window.__shopErr = (e && (e.stack || e.message)) || String(e);
       shopBusy = false; shopOk = false;
       shopRender();
     });
@@ -3339,10 +3668,21 @@
      в выпадающих списках. Списки те же, что в проверке базы: категория,
      пришедшая запросом мимо страницы, в них не попадёт. */
   var KAT_RAZV = ["Игры", "Покупки", "Походы", "Вкусности"];
-  var KAT_ZAD = ["Уборка", "Помощь по дому", "Уход за питомцами"];
+  var KAT_ZAD = ["Уборка", "Помощь по дому", "Уход за питомцами", "Учёба"];
   var BEZ_KAT = "Без категории";
 
-  function katSpisok(kind) { return kind === "задание" ? KAT_ZAD : KAT_RAZV; }
+  /* С 7 декабря 2026 года категории лежат в таблице `kategorii` и родитель
+     правит их сам. Списки выше остались запасным вариантом: пока schema-20
+     не выкачена, таблицы нет, и витрина раскладывается по-старому. */
+  function katSpisok(kind) {
+    var vid = (kind === "задание") ? "задание" : "развлечение";
+    if (SHOP.kat && SHOP.kat.length) {
+      var out = [];
+      SHOP.kat.forEach(function (k) { if (k.kind === vid) out.push(k.name); });
+      if (out.length) return out;
+    }
+    return vid === "задание" ? KAT_ZAD : KAT_RAZV;
+  }
 
   function katOffera(o) {
     var k = String((o && o.category) || "").trim();
@@ -3541,13 +3881,55 @@
     e.hidden = !text;
   }
 
+  /* Галочки дней недели: расписание читается целиком, без выпадающих
+     списков. Значения — числа 1..7, как isodow в базе и как ждёт bally.js. */
+  function ofDniVzyat() {
+    var box = ofEl("ofDni"), out = [];
+    if (!box) return out;
+    var ii = box.getElementsByTagName("input");
+    for (var i = 0; i < ii.length; i++) {
+      if (ii[i].checked) out.push(Number(ii[i].value));
+    }
+    return out;
+  }
+  function ofDniStavit(dni) {
+    var box = ofEl("ofDni");
+    if (!box) return;
+    var ii = box.getElementsByTagName("input"), est = dni || [];
+    for (var i = 0; i < ii.length; i++) {
+      var n = Number(ii[i].value), nashli = false;
+      for (var j = 0; j < est.length; j++) { if (Number(est[j]) === n) nashli = true; }
+      ii[i].checked = nashli;
+    }
+  }
+
+  /* Показ блоков, зависящих от выбора: расписание — только у вида
+     «по расписанию», поля серии — только у серийного задания. */
+  function ofPokazat() {
+    var zad = !ofEl("ofZadBox").hidden;
+    ofEl("ofRaspBox").hidden = !zad || ofEl("ofMode").value !== "по расписанию";
+    ofEl("ofSerBox").hidden = !zad || !ofEl("ofSer").checked;
+  }
+
+  /* Открыть окно: с предложением — правка, без него — новое задание.
+     Заводится задание тем же окном, потому что вид, расписание и признаки
+     задаются один раз, при заведении, и в строку формы не помещались. */
   function ofOpen(o) {
     if (!ofDlg || !ofDlg.showModal) { toast("Правка в этом браузере недоступна"); return; }
-    ofId = o.id;
+    var novoe = !o;
+    if (novoe) {
+      o = { id: null, kind: "задание", status: "активно", title: "", descr: null,
+            reward_task: null, repeatable: true, task_mode: "постоянное",
+            auto_add: false, for_each: false, only_for: null, category: null };
+    }
+    ofId = novoe ? null : o.id;
     var zad = o.kind === "задание";
-    ofEl("ofHead").textContent = zad ? "Правка задания" : "Правка предложения";
-    ofEl("ofWhat").textContent = (zad ? "Задание" : "Предложение") + " № " + o.id
-      + " · " + o.status + (o.updated_at ? " · правили " + ledDate(o.updated_at) : "");
+    ofEl("ofHead").textContent = novoe ? "Новое задание"
+      : (zad ? "Правка задания" : "Правка предложения");
+    ofEl("ofWhat").textContent = novoe
+      ? "Вид, расписание и признаки можно поменять потом — кнопкой «править»."
+      : (zad ? "Задание" : "Предложение") + " № " + o.id
+        + " · " + o.status + (o.updated_at ? " · правили " + ledDate(o.updated_at) : "");
     ofEl("ofTitle").value = o.title || "";
     ofEl("ofDescr").value = o.descr || "";
     var p = shopPara(o);
@@ -3575,12 +3957,34 @@
     sel.value = (kat === BEZ_KAT) ? "" : kat;
     ofEl("ofRaz").checked = !o.repeatable;
     ofEl("ofEach").checked = !!o.each_pays;
+
+    /* Пометки покупки — только у развлечения: у задания своя разовость
+       (вид) и платить за него не нужно вовсе. */
+    ofEl("ofRazBox").hidden = zad;
+    ofEl("ofEachBox").hidden = zad;
+    ofEl("ofZadBox").hidden = !zad;
+    ofEl("ofRule").hidden = zad;
+    ofEl("ofRuleZad").hidden = !zad;
+
+    ofEl("ofMode").value = o.task_mode || "постоянное";
+    ofEl("ofKomu").value = o.only_for ? o.only_for : (o.for_each ? "each" : "");
+    ofEl("ofPovtor").value = o.repeat_every || "каждый день";
+    ofDniStavit(o.days);
+    ofEl("ofAuto").checked = !!o.auto_add;
+    ofEl("ofSer").checked = !!o.serial_period;
+    ofEl("ofSerPer").value = o.serial_period || "неделя";
+    ofEl("ofSerRaz").value = o.serial_times || "";
+    ofEl("ofSerPrem").value = (o.serial_bonus === null || o.serial_bonus === undefined)
+      ? "" : o.serial_bonus;
+    ofPokazat();
+
     ofOshibka("");
     if (!ofDlg.open) ofDlg.showModal();
   }
 
   function ofSave() {
-    var o = offerOf(ofId);
+    var novoe = (ofId === null);
+    var o = novoe ? { kind: "задание", status: "активно" } : offerOf(ofId);
     if (!o) { ofOshibka("Предложение не найдено: закройте окно и обновите страницу."); return; }
     var name = ofEl("ofTitle").value.trim();
     if (!name) { ofOshibka("Нужно название."); return; }
@@ -3593,6 +3997,54 @@
       var n = ofCeloe(ofEl("ofNagr").value);
       if (n === null || n <= 0) { ofOshibka("Награда — целое число больше нуля."); return; }
       body.reward_task = n;
+
+      /* Вид задания и расписание. «Разовое» совпадает со старой пометкой
+         repeatable: она осталась в базе с этапа 5, и две разные правды
+         о разовости развели бы задания и покупки. */
+      var mode = ofEl("ofMode").value;
+      var dni = ofDniVzyat();
+      body.task_mode = mode;
+      body.repeatable = (mode !== "разовое");
+      body.each_pays = false;
+      if (mode === "по расписанию") {
+        if (!dni.length) { ofOshibka("Отметьте дни недели — иначе задание негде показать."); return; }
+        body.days = dni;
+        body.repeat_every = ofEl("ofPovtor").value;
+      } else {
+        body.days = null;
+        body.repeat_every = null;
+      }
+
+      var komu = ofEl("ofKomu").value;
+      body.only_for = (komu === "s1" || komu === "s2") ? komu : null;
+      body.for_each = (komu === "each");
+      body.auto_add = !!ofEl("ofAuto").checked;
+      if (body.auto_add && !body.only_for && !body.for_each) {
+        ofOshibka("Обязательное задание должно быть адресовано: кому-то одному или каждому.");
+        return;
+      }
+
+      if (ofEl("ofSer").checked) {
+        var raz = ofCeloe(ofEl("ofSerRaz").value), prem = ofCeloe(ofEl("ofSerPrem").value);
+        if (raz === null || raz <= 0) { ofOshibka("Сколько раз — целое число больше нуля."); return; }
+        if (prem === null || prem <= 0) { ofOshibka("Премия за серию — целое число больше нуля."); return; }
+        body.serial_period = ofEl("ofSerPer").value;
+        body.serial_times = raz;
+        body.serial_bonus = prem;
+      } else {
+        body.serial_period = null;
+        body.serial_times = null;
+        body.serial_bonus = null;
+      }
+
+      if (novoe) {
+        body.kind = "задание";
+        body.status = "активно";
+        shopReq(sb.url + "/rest/v1/offers",
+                { method: "POST", body: JSON.stringify([body]) }, "Задание заведено: " + name);
+        ofDlg.close("");
+        return;
+      }
     } else {
       var cs = ofCeloe(ofEl("ofStudy").value), ct = ofCeloe(ofEl("ofTask").value);
       if (cs === null || ct === null) {
@@ -3617,6 +4069,121 @@
     b.type = "button"; b.textContent = "править";
     b.addEventListener("click", function () { ofOpen(o); });
     return b;
+  }
+
+  /* ── Категории: справочник, который правит родитель ──
+     До 7 декабря 2026 года список категорий был записан в странице и в
+     проверке базы: добавить пятую можно было только правкой кода. Теперь
+     он лежит в таблице `kategorii`, а предложения ссылаются на имя —
+     поэтому переименование доезжает до них само, а занятую категорию
+     база удалить не даёт. */
+  var katDlg = document.getElementById("katDlg");
+
+  function katOshibka(text) {
+    var e = document.getElementById("katErr");
+    if (!e) return;
+    e.textContent = text || "";
+    e.hidden = !text;
+  }
+
+  function katSchet(kind, name) {
+    var n = 0;
+    SHOP.offers.forEach(function (o) {
+      if (o.kind === kind && o.category === name && o.status !== "архив") n++;
+    });
+    return n;
+  }
+
+  function katOpen() {
+    if (!katDlg || !katDlg.showModal) { toast("Это окно в вашем браузере недоступно"); return; }
+    if (!SHOP.kat) {
+      toast("Справочник категорий появится после выката schema-20");
+      return;
+    }
+    var box = document.getElementById("katList");
+    box.innerHTML = "";
+    [["развлечение", "Категории предложений"], ["задание", "Категории заданий"]]
+      .forEach(function (para) {
+        var vid = para[0];
+        var grp = document.createElement("div");
+        grp.className = "kt-grp";
+        var h = document.createElement("h4");
+        h.textContent = para[1];
+        grp.appendChild(h);
+
+        SHOP.kat.forEach(function (k) {
+          if (k.kind !== vid) return;
+          var row = document.createElement("div");
+          row.className = "kt-row";
+          var inp = document.createElement("input");
+          inp.type = "text"; inp.maxLength = 40; inp.value = k.name;
+          inp.setAttribute("data-id", k.id);
+          inp.setAttribute("data-bylo", k.name);
+          row.appendChild(inp);
+          var n = katSchet(vid, k.name);
+          var sch = document.createElement("span");
+          sch.className = "kt-n";
+          sch.textContent = n ? n + " шт." : "пусто";
+          row.appendChild(sch);
+          var del = document.createElement("button");
+          del.type = "button"; del.textContent = "убрать";
+          del.addEventListener("click", function () {
+            if (n) { katOshibka("В категории «" + k.name + "» лежит " + n
+                      + " — сначала перенесите их в другую."); return; }
+            shopReq(sb.url + "/rest/v1/kategorii?id=eq." + k.id,
+                    { method: "DELETE" }, "Категория убрана");
+            katDlg.close("");
+          });
+          row.appendChild(del);
+          grp.appendChild(row);
+        });
+
+        /* Строка добавления — внизу своей группы: так видно, куда именно
+           попадёт новая категория, к предложениям или к заданиям. */
+        var novo = document.createElement("div");
+        novo.className = "kt-new";
+        var inp2 = document.createElement("input");
+        inp2.type = "text"; inp2.maxLength = 40;
+        inp2.placeholder = vid === "задание" ? "новая категория заданий" : "новая категория";
+        novo.appendChild(inp2);
+        var add = document.createElement("button");
+        add.type = "button"; add.textContent = "добавить";
+        add.addEventListener("click", function () {
+          var nm = inp2.value.trim();
+          if (!nm) { katOshibka("Напишите название категории."); return; }
+          shopReq(sb.url + "/rest/v1/kategorii",
+                  { method: "POST",
+                    body: JSON.stringify([{ kind: vid, name: nm, poryadok: 500 }]) },
+                  "Категория добавлена");
+          katDlg.close("");
+        });
+        novo.appendChild(add);
+        grp.appendChild(novo);
+        box.appendChild(grp);
+      });
+    katOshibka("");
+    if (!katDlg.open) katDlg.showModal();
+  }
+
+  /* Сохраняем только то, что переименовали: остальные строки не трогаем,
+     чтобы лишний PATCH не ставил метку правки на всём справочнике. */
+  function katSave() {
+    var box = document.getElementById("katList");
+    if (!box) return;
+    var ii = box.getElementsByTagName("input"), menyali = 0;
+    for (var i = 0; i < ii.length; i++) {
+      var id = ii[i].getAttribute("data-id");
+      if (!id) continue;
+      var bylo = ii[i].getAttribute("data-bylo"), stalo = ii[i].value.trim();
+      if (!stalo) { katOshibka("Название категории не бывает пустым."); return; }
+      if (stalo === bylo) continue;
+      shopReq(sb.url + "/rest/v1/kategorii?id=eq." + id,
+              { method: "PATCH", body: JSON.stringify({ name: stalo }) },
+              "Переименовано: " + stalo);
+      menyali++;
+    }
+    if (!menyali) toast("Ничего не изменилось");
+    katDlg.close("");
   }
 
   /* Вернуть из архива: развлечение с ценой — снова в продажу, без цены —
@@ -3868,16 +4435,35 @@
        блок не показываем. «Без категории» пустым не показывается никому:
        это не категория, а остаток. */
     list.innerHTML = "";
+    var katRazv = katSpisok("развлечение");
+    /* Список категорий в форме желания — из того же справочника: завели
+       новую категорию, и она сразу доступна детям. */
+    var zhk = shEl("shZhelKat");
+    if (zhk) {
+      var bylo = zhk.value;
+      zhk.innerHTML = "";
+      var pustoK = document.createElement("option");
+      pustoK.value = ""; pustoK.textContent = "категория…";
+      zhk.appendChild(pustoK);
+      katRazv.forEach(function (k) {
+        var op = document.createElement("option");
+        op.value = k; op.textContent = k;
+        zhk.appendChild(op);
+      });
+      zhk.value = bylo;
+    }
     var po = {}, vsego = 0;
-    KAT_RAZV.forEach(function (k) { po[k] = []; });
+    katRazv.forEach(function (k) { po[k] = []; });
     po[BEZ_KAT] = [];
     SHOP.offers.forEach(function (o) {
       if (o.status !== "активно" || o.kind !== "развлечение") return;
-      po[katOffera(o)].push(o);
+      var k = katOffera(o);
+      if (!po[k]) po[k] = [];
+      po[k].push(o);
       vsego++;
     });
-    KAT_RAZV.concat([BEZ_KAT]).forEach(function (k) {
-      var spis = po[k];
+    katRazv.concat([BEZ_KAT]).forEach(function (k) {
+      var spis = po[k] || [];
       if (!spis.length && (!parentMode || k === BEZ_KAT)) return;
       katBlok(list, "razv:" + k, k, spis.length, function (telo) {
         if (!spis.length) {
@@ -4059,6 +4645,108 @@
     });
   }
 
+  /* ── Виды заданий и признаки (ТЗ родителя 7 декабря 2026 года) ──
+     Задание бывает постоянным (всегда в списке), разовым (после приёмки
+     уходит в архив) и по расписанию (показывается только в свои дни).
+     Признаки: «обязательное» встаёт в день само, «серийное» даёт премию
+     за несколько выполнений, «для кого» делает задание личным, «для
+     каждого» разрешает взять его обоим.
+
+     Само правило расписания живёт в bally.js и покрыто проверками:
+     его спрашивают и витрина, и автодобавление. */
+  var DNI_KOR = ["", "пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+
+  function zadDni(o) {
+    var a = (o && o.days) || [], out = [];
+    for (var i = 0; i < a.length; i++) { out.push(DNI_KOR[Number(a[i])] || "?"); }
+    return out.join(", ");
+  }
+
+  /* Задание адресовано этому ученику? «Только Лёше» у Юры не показывается
+     вовсе, общее и «для каждого» видно обоим. */
+  function zadMoyo(o, kod) {
+    if (!o.only_for) return true;
+    return o.only_for === (kod || sid);
+  }
+
+  /* Есть ли у ученика заказ по этому заданию — в любом состоянии, включая
+     снятое родителем. Снятое тоже считается заведённым: иначе обязательное
+     задание возвращалось бы в тот же день само. */
+  function zadZakazEst(offerId, kod, d) {
+    var est = false;
+    SHOP.orders.forEach(function (r) {
+      if (Number(r.offer_id) !== Number(offerId) || r.student !== kod) return;
+      if (d && r.planned_date !== d) return;
+      est = true;
+    });
+    return est;
+  }
+
+  /* Задание уже занято: кто-то взял его или сделал. Для разового это значит
+     «из списка убрать» — у того, кто взял, а если задание не «для каждого»,
+     то и у второго: двое за одно дело не берутся. */
+  function zadZanyato(o, kod) {
+    var zanyal = false;
+    SHOP.orders.forEach(function (r) {
+      if (Number(r.offer_id) !== Number(o.id)) return;
+      if (r.status !== "взято" && r.status !== "сдано" && r.status !== "исполнено") return;
+      if (o.for_each && r.student !== kod) return;
+      zanyal = true;
+    });
+    return zanyal;
+  }
+
+  /* Показывать ли задание на витрине сегодня. Родителю показываем всё:
+     он правит задания и должен видеть даже те, что сегодня не идут. */
+  function zadVitrina(o) {
+    if (o.kind !== "задание" || o.status !== "активно") return false;
+    if (parentMode) return true;
+    if (!zadMoyo(o)) return false;
+    if (!window.BALLY.vDen(o, realToday())) return false;
+    if (o.task_mode === "разовое" && zadZanyato(o, sid)) return false;
+    return true;
+  }
+
+  /* Обязательные задания встают в день сами: планировщика у нас нет,
+     поэтому их заводит страница при первом открытии магазина в этот день.
+     Повторно не заводит — на день с уже заведённым заказом, в любом
+     состоянии, второй не добавляется. */
+  var zadAvtoIdet = false;
+  /* Что уже пробовали завести в этот заход страницы. Без этой пометки
+     отказ базы — например, задание снято с продажи между чтением и
+     запросом — крутил бы попытку по кругу: добавили, перечитали, снова
+     не нашли, снова добавили. */
+  var zadAvtoBylo = {};
+  function zadAvto() {
+    if (!sb || zadAvtoIdet || !sid || !shopOk) return;
+    var d = realToday(), nado = [];
+    SHOP.offers.forEach(function (o) {
+      if (o.kind !== "задание" || o.status !== "активно" || !o.auto_add) return;
+      if (!zadMoyo(o)) return;
+      if (!window.BALLY.vDen(o, d)) return;
+      if (zadZakazEst(o.id, sid, d)) return;
+      var kluch = sid + ":" + o.id + ":" + d;
+      if (zadAvtoBylo[kluch]) return;
+      zadAvtoBylo[kluch] = true;
+      nado.push(o);
+    });
+    if (!nado.length) return;
+    zadAvtoIdet = true;
+    tokenReady().then(function (t) {
+      if (!t) return null;
+      var h = sbHeaders(t, { "Content-Type": "application/json" });
+      return Promise.all(nado.map(function (o) {
+        return fetch(sb.url + "/rest/v1/rpc/vzyat_zadanie", {
+          method: "POST", headers: h,
+          body: JSON.stringify({ p_offer_id: o.id, p_date: d, p_student: sid })
+        });
+      }));
+    }).then(function (rr) {
+      zadAvtoIdet = false;
+      if (rr && rr.length) { shopPull(); render(); }
+    }, function () { zadAvtoIdet = false; });
+  }
+
   /* Кнопки задания: что можно сделать из этого состояния и кому. */
   function zadKnopki(o) {
     var kn = [], of = offerOf(o.offer_id), name = of ? of.title : "задание";
@@ -4066,12 +4754,22 @@
       kn.push({ text: "сделал", go: true, fn: function () {
         shopRpc("sdal_zadanie", { p_order_id: o.id }, "Отправлено на проверку");
       } });
-      kn.push({ text: "отказаться", fn: function () {
-        ask({ title: "Отказаться от задания?", lesson: name,
-              text: "Задание вернётся в список предложенных, баллы не начислятся.",
-              go: "Отказаться" },
-            function () { shopRpc("otkaz_ot_zadaniya", { p_order_id: o.id }, "Отказ принят"); });
-      } });
+      /* От обязательного задания ребёнок не отказывается — оно потому
+         и обязательное. Снять его может только родитель, и тогда заказ
+         не удаляется, а помечается снятым: удалённый страница завела бы
+         обратно в тот же день. */
+      var objaz = !!(of && of.auto_add);
+      if (!objaz || parentMode) {
+        kn.push({ text: objaz ? "снять" : "отказаться", fn: function () {
+          ask({ title: objaz ? "Снять обязательное задание?" : "Отказаться от задания?",
+                lesson: name,
+                text: objaz
+                  ? "Сегодня оно больше не появится, баллы не начислятся."
+                  : "Задание вернётся в список предложенных, баллы не начислятся.",
+                go: objaz ? "Снять" : "Отказаться" },
+              function () { shopRpc("otkaz_ot_zadaniya", { p_order_id: o.id }, "Снято"); });
+        } });
+      }
     }
     if (parentMode && (o.status === "взято" || o.status === "сдано")) {
       /* Поле награды рисуется отдельно, в zadRow: кнопке нужно прочитать
@@ -4182,12 +4880,15 @@
 
     /* Задания тоже по категориям и тоже свёрнуты: Уборка, Помощь по дому,
        Уход за питомцами (решение родителя 6 декабря 2026 года). */
+    var spisokKat = katSpisok("задание");
     var poZad = {}, est = 0;
-    KAT_ZAD.forEach(function (k) { poZad[k] = []; });
+    spisokKat.forEach(function (k) { poZad[k] = []; });
     poZad[BEZ_KAT] = [];
     SHOP.offers.forEach(function (o) {
-      if (o.kind !== "задание" || o.status !== "активно") return;
-      poZad[katOffera(o)].push(o);
+      if (!zadVitrina(o)) return;
+      var k = katOffera(o);
+      if (!poZad[k]) poZad[k] = [];
+      poZad[k].push(o);
       est++;
     });
 
@@ -4209,6 +4910,31 @@
       tg.className = "sh-tag";
       tg.textContent = "+" + (o.reward_task || 0) + " за задания";
       meta.appendChild(tg);
+      /* Пометки задания: по ним видно, почему оно здесь и что с ним
+         будет дальше. Без них «по расписанию» и «обязательное» ничем
+         не отличались бы от обычного. */
+      function metka(text) {
+        var s2 = document.createElement("span");
+        s2.className = "sh-tag"; s2.textContent = text;
+        meta.appendChild(s2);
+      }
+      if (o.task_mode === "разовое") metka("разовое");
+      if (o.task_mode === "по расписанию") {
+        metka(zadDni(o) + " · " + (o.repeat_every || ""));
+      }
+      if (o.auto_add) metka("обязательное");
+      if (o.serial_period) {
+        metka("серия: " + o.serial_times + " "
+          + window.BALLY.plural(o.serial_times, "раз", "раза", "раз") + " за "
+          + (o.serial_period === "месяц" ? "месяц" : "неделю")
+          + " → +" + o.serial_bonus);
+      }
+      if (o.only_for) {
+        var kto2 = STUDENTS.filter(function (s) { return s.id === o.only_for; })[0];
+        metka("только " + (kto2 ? kto2.name : o.only_for));
+      } else if (o.for_each) {
+        metka("каждому");
+      }
       card.appendChild(meta);
 
       var buy = document.createElement("div");
@@ -4247,8 +4973,8 @@
       return card;
     }
 
-    KAT_ZAD.concat([BEZ_KAT]).forEach(function (k) {
-      var spis = poZad[k];
+    spisokKat.concat([BEZ_KAT]).forEach(function (k) {
+      var spis = poZad[k] || [];
       if (!spis.length && (!parentMode || k === BEZ_KAT)) return;
       katBlok(box, "zad:" + k, k, spis.length, function (telo) {
         if (!spis.length) {
@@ -4448,6 +5174,11 @@
       shopRender();
     });
     if (shEl("ofSave")) shEl("ofSave").addEventListener("click", ofSave);
+    /* Расписание и поля серии показываются по выбору: пустые поля
+       «раз в месяц» у постоянного задания только сбивали бы с толку. */
+    if (shEl("ofMode")) shEl("ofMode").addEventListener("change", ofPokazat);
+    if (shEl("ofSer")) shEl("ofSer").addEventListener("change", ofPokazat);
+    if (shEl("katSave")) shEl("katSave").addEventListener("click", katSave);
     if (shEl("shRubGo")) shEl("shRubGo").addEventListener("click", function () {
       var n = Math.round(Number(shEl("shRub").value));
       if (!n || isNaN(n) || n <= 0) { toast("Введите сумму в рублях"); return; }
@@ -4466,20 +5197,14 @@
       shMesVybran = shEl("shMes").value;
       itogiRender();
     });
+    /* Новое задание заводится в том же окне, что и правка: у задания
+       появились вид, расписание, признаки и серия — в строку они не влезли,
+       а главное, задаются один раз, при заведении. */
     if (shEl("shZadAdd")) shEl("shZadAdd").addEventListener("click", function () {
-      var txt = shEl("shZadTxt").value.trim();
-      var n = Math.round(Number(shEl("shZadNagr").value));
-      var kat = shEl("shZadKat") ? shEl("shZadKat").value : "";
-      if (!txt) { toast("Напишите, что сделать"); return; }
-      if (!n || isNaN(n) || n < 0) { toast("Нужна награда в баллах"); return; }
-      if (!kat) { toast("Выберите категорию задания"); return; }
-      shopReq(sb.url + "/rest/v1/offers", {
-        method: "POST",
-        body: JSON.stringify([{ title: txt, kind: "задание", reward_task: n,
-                                category: kat, status: "активно", repeatable: true }])
-      }, "Задание добавлено");
-      shEl("shZadTxt").value = ""; shEl("shZadNagr").value = "";
-      if (shEl("shZadKat")) shEl("shZadKat").value = "";
+      ofOpen(null);
+    });
+    if (shEl("shKatBtn")) shEl("shKatBtn").addEventListener("click", function () {
+      katOpen();
     });
     /* Категория у желания спрашивается сразу (решение родителя 6 декабря
        2026 года): без неё оформленное желание попадало на витрину
