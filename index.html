@@ -87,9 +87,17 @@
   .summary{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--r);
     box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
   .summary h2{margin:0;font-size:11.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .sum-hint{margin:-4px 0 0;font-size:11.5px;line-height:1.4;color:var(--muted)}
   .lags{display:flex;flex-wrap:wrap;gap:6px}
+  /* Чип предмета — ещё и фильтр трёх списков: аттестаций, ленты и проверки
+     (просьба родителя 11 декабря 2026 года). Поэтому это кнопка, а не
+     надпись: выбранный предмет обведён и помечен aria-pressed. */
   .lag{display:flex;align-items:baseline;gap:6px;border:1px solid var(--line);border-radius:7px;
-    padding:6px 10px;font-size:13px;background:var(--sheet-2)}
+    padding:6px 10px;font-size:13px;background:var(--sheet-2);
+    appearance:none;font-family:inherit;color:var(--ink);cursor:pointer;min-height:0}
+  .lag[aria-pressed="true"]{border-color:var(--pen);background:var(--pen-soft);
+    box-shadow:inset 0 0 0 1px var(--pen)}
+  .lag.all{font-weight:600}
   .lag b{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums;font-size:13px}
   .lag.behind{background:var(--red-soft);border-color:var(--red-line)}
   .lag.behind b{color:var(--red)}
@@ -1000,6 +1008,11 @@
 
   <div class="summary">
     <h2>Отставание по предметам</h2>
+    <!-- Чипы работают и как фильтр: нажатый предмет оставляет в аттестациях,
+         ленте и на проверке только свои уроки. Уроки дня он не трогает —
+         иначе день перестал бы быть днём. -->
+    <p class="sum-hint">Нажмите предмет — в аттестациях, ленте и на проверке
+       останутся только его уроки. Уроки дня показываются целиком.</p>
     <div class="lags" id="lags"></div>
     <div class="sync"><span class="dot" id="dot"></span><span id="syncText">загружаю…</span></div>
   </div>
@@ -2199,6 +2212,11 @@
   var STUDENTS = [{ id: "s1", name: "Лёша" }, { id: "s2", name: "Юра" }];
   var sid = "s1", today = DATA.days[0], marks = {}, db = null, unsub = null, showAllDebts = false;
   var showAllChecks = false, parentMode = false, toastTimer = null;
+  /* Выбранный предмет, по которому отобраны аттестации, лента и проверка;
+     null — показывать все. Живёт только в памяти страницы и между
+     перезагрузками не хранится: открывшись в фильтре, легко решить,
+     что уроки пропали. */
+  var subjFiltr = null;
   /* Кто вошёл на этом устройстве: {uid, email, role, code, name, token, refresh, exp}.
      null — вошли не под кем, страница работает как раньше. */
   var SESS = null;
@@ -5837,16 +5855,58 @@
       });
     });
 
+    /* Фильтр по предмету отбирает три списка — аттестации, ленту и проверку.
+       Отставание, прогресс дня и баллы считаются по всем предметам всегда:
+       картина года не должна меняться от выбора в фильтре. Полные списки
+       остаются рядом, чтобы в счётчике было видно «3 из 12». */
+    var attsAll = atts, debtsAll = debts, waitingAll = waiting;
+    var filtrName = "";
+    if (subjFiltr) {
+      filtrName = (DATA.subj[subjFiltr] && DATA.subj[subjFiltr].n) || subjFiltr;
+      var svoy = function (x) {
+        var L = lessonOf(x.id);
+        return !!L && L.s === subjFiltr;
+      };
+      atts = atts.filter(svoy);
+      debts = debts.filter(svoy);
+      waiting = waiting.filter(svoy);
+    }
+
+    /* Чипы предметов — заодно фильтр аттестаций, ленты и проверки (просьба
+       родителя 11 декабря 2026 года): видно отставание по предмету — тут же
+       и смотришь, какие именно уроки за ним стоят. Отставание в самих чипах
+       считается по всем предметам всегда: фильтр отбирает списки, а не
+       картину года. */
     var lags = document.getElementById("lags");
     lags.innerHTML = "";
+    var vse = document.createElement("button");
+    vse.type = "button"; vse.className = "lag all";
+    vse.setAttribute("aria-pressed", subjFiltr ? "false" : "true");
+    vse.textContent = "Все предметы";
+    vse.addEventListener("click", function () {
+      if (!subjFiltr) return;
+      subjFiltr = null; showAllDebts = false; showAllChecks = false; render();
+    });
+    lags.appendChild(vse);
     DATA.order.forEach(function (s) {
       var lag = lagBy[s], ahead = aheadBy[s];
-      var el = document.createElement("span");
+      var el = document.createElement("button");
+      el.type = "button";
       el.className = "lag " + (lag > 0 ? "behind" : ahead > 0 ? "ahead" : "ok");
+      el.setAttribute("aria-pressed", subjFiltr === s ? "true" : "false");
+      el.title = "Показать только " + DATA.subj[s].n;
       var n = document.createElement("span"); n.textContent = DATA.subj[s].s;
       var b = document.createElement("b");
       b.textContent = lag > 0 ? "−" + lag : ahead > 0 ? "+" + ahead : "0";
       el.appendChild(n); el.appendChild(b);
+      /* Повторное нажатие снимает фильтр: это тот же чип, и искать кнопку
+         «все» глазами не нужно. Длинные списки при смене предмета снова
+         свёрнуты — иначе «показать ещё 30» осталось бы от другого предмета. */
+      el.addEventListener("click", function () {
+        subjFiltr = (subjFiltr === s) ? null : s;
+        showAllDebts = false; showAllChecks = false;
+        render();
+      });
       lags.appendChild(el);
     });
 
@@ -5859,11 +5919,17 @@
         var c = card(a.id, { debtDate: a.date });
         if (c) attBox.appendChild(c);
       });
-      document.getElementById("attGroup").hidden = !atts.length;
-      document.getElementById("attCount").textContent = atts.length
-        ? atts.length + " " + plural(atts.length, "аттестация", "аттестации", "аттестаций")
-          + " " + (atts.length === 1 ? "ждёт приёмки" : "ждут приёмки")
-        : "";
+      /* При фильтре блок остаётся на месте и прямо говорит, что по этому
+         предмету ничего нет: исчезнувший блок выглядел бы как поломка. */
+      if (!atts.length && attsAll.length) {
+        attBox.innerHTML = '<div class="empty">Аттестаций по этому предмету нет</div>';
+      }
+      document.getElementById("attGroup").hidden = !attsAll.length;
+      document.getElementById("attCount").textContent = !attsAll.length ? ""
+        : subjFiltr
+          ? filtrName + " · " + atts.length + " из " + attsAll.length
+          : atts.length + " " + plural(atts.length, "аттестация", "аттестации", "аттестаций")
+            + " " + (atts.length === 1 ? "ждёт приёмки" : "ждут приёмки");
     }
 
     var LIMIT = 15;
@@ -5874,10 +5940,14 @@
       var c = card(d.id, { debt: true, debtDate: d.date });
       if (c) debtList.appendChild(c);
     });
-    document.getElementById("debtGroup").hidden = debts.length === 0;
-    document.getElementById("debtCount").textContent =
-      debts.length + " " + plural(debts.length, "урок", "урока", "уроков") +
-      " " + (debts.length === 1 ? "не закрыт" : "не закрыто");
+    if (!debts.length && debtsAll.length) {
+      debtList.innerHTML = '<div class="empty">По этому предмету лента пуста</div>';
+    }
+    document.getElementById("debtGroup").hidden = debtsAll.length === 0;
+    document.getElementById("debtCount").textContent = subjFiltr
+      ? filtrName + " · " + debts.length + " из " + debtsAll.length
+      : debts.length + " " + plural(debts.length, "урок", "урока", "уроков") +
+        " " + (debts.length === 1 ? "не закрыт" : "не закрыто");
     var moreBtn = document.getElementById("debtMore");
     if (debts.length > LIMIT) {
       moreBtn.hidden = false;
@@ -5895,9 +5965,13 @@
       var c = card(w.id, { debtDate: w.date });
       if (c) checkList.appendChild(c);
     });
-    document.getElementById("checkGroup").hidden = waiting.length === 0;
-    document.getElementById("checkCount").textContent =
-      waiting.length + " " + plural(waiting.length, "урок", "урока", "уроков") + " ждёт проверки";
+    if (!waiting.length && waitingAll.length) {
+      checkList.innerHTML = '<div class="empty">По этому предмету на проверке ничего нет</div>';
+    }
+    document.getElementById("checkGroup").hidden = waitingAll.length === 0;
+    document.getElementById("checkCount").textContent = subjFiltr
+      ? filtrName + " · " + waiting.length + " из " + waitingAll.length
+      : waiting.length + " " + plural(waiting.length, "урок", "урока", "уроков") + " ждёт проверки";
     var checkMoreBtn = document.getElementById("checkMore");
     if (waiting.length > LIMIT) {
       checkMoreBtn.hidden = false;
@@ -5923,8 +5997,9 @@
       + (checkToday ? " · на проверке " + checkToday : "");
 
     /* Баллы: баланс, долги и — у родителя — сколько дней ждёт начисления.
-       Число долгов берём отсюда же, уже посчитанное. */
-    walRender(debts.length);
+       Число долгов берём отсюда же, уже посчитанное, и всегда полное:
+       фильтр по предмету на баллы не влияет. */
+    walRender(debtsAll.length);
 
     /* Задания, взятые на этот день, — отдельной группой под уроками.
        В прогресс и долги они не входят: «день без долгов» про учёбу. */
