@@ -414,6 +414,12 @@
   .sh-zag h2{margin:0}
   .sh-filtr{font:13px/1 inherit;padding:7px 9px;border:1px solid var(--line);
     border-radius:8px;background:var(--sheet);color:var(--ink-2);min-height:34px}
+  /* Два фильтра в заголовке стоят в строку и не отодвигаются от него. */
+  .sh-zag .sh-hot{margin-top:0}
+  /* Желания разложены на покупки и задания — подзаголовок группы. */
+  .sh-pod{margin:12px 0 6px;font-size:12px;font-weight:700;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--muted)}
+  .sh-pod:first-child{margin-top:4px}
   /* Поле замечания при отклонении задания — шире поля награды: в него
      пишут словами, а не число. */
   .sh-prich{width:170px;min-width:120px}
@@ -947,22 +953,37 @@
       <div id="shItogi"></div>
     </div>
 
+    <!-- Желания двух видов (решение родителя 10 декабря 2026 года): на
+         покупку — «чего не хватает в магазине», и на задание — «дайте
+         работу, за которую начислят баллы». Списки раздельные, и видно,
+         кто попросил: два фильтра — чьи желания и какого вида. -->
     <div class="sh-box">
-      <h2>Желания</h2>
+      <div class="sh-zag">
+        <h2>Желания</h2>
+        <div class="sh-hot">
+          <select id="shZhelKto" class="sh-filtr" aria-label="Чьи желания показывать"></select>
+          <select id="shZhelVid" class="sh-filtr" aria-label="Какие желания показывать">
+            <option value="vse" selected>покупки и задания</option>
+            <option value="pokupki">только покупки</option>
+            <option value="zadaniya">только задания</option>
+          </select>
+        </div>
+      </div>
       <p class="sh-pusto">Чего не хватает в магазине? Напишите — родитель
-         назначит цену или объяснит, почему нет.</p>
+         назначит цену или объяснит, почему нет. Задание просят так же:
+         родитель назначит награду, и оно встанет в «Задания от родителей».</p>
       <div id="shZhel"></div>
-      <!-- Категорию спрашиваем сразу: с ней желание сразу встанет в нужный
-           блок витрины, когда ему назначат цену. -->
+      <!-- Вид и категорию спрашиваем сразу: с ними желание сразу встанет
+           в нужный блок — на витрину или в задания, — когда родитель
+           назначит цену или награду. Список категорий зависит от вида,
+           поэтому он наполняется страницей, а не записан здесь. -->
       <div class="sh-hot">
-        <input type="text" id="shZhelTxt" maxlength="80" placeholder="Например: поход в кино с другом">
-        <select id="shZhelKat" class="sh-cena sh-kat-sel" aria-label="Категория желания">
-          <option value="">категория…</option>
-          <option value="Игры">Игры</option>
-          <option value="Покупки">Покупки</option>
-          <option value="Походы">Походы</option>
-          <option value="Вкусности">Вкусности</option>
+        <select id="shZhelNovVid" class="sh-cena sh-kat-sel" aria-label="Вид желания">
+          <option value="развлечение" selected>покупка</option>
+          <option value="задание">задание</option>
         </select>
+        <input type="text" id="shZhelTxt" maxlength="80" placeholder="Например: поход в кино с другом">
+        <select id="shZhelKat" class="sh-cena sh-kat-sel" aria-label="Категория желания"></select>
         <button type="button" id="shZhelAdd">Добавить желание</button>
       </div>
     </div>
@@ -3807,6 +3828,94 @@
     return status === "взято" || status === "сдано";
   }
 
+  /* Фильтры желаний (решение родителя 10 декабря 2026 года). Желаний стало
+     два вида — на покупку и на задание, — и просят их оба ребёнка, поэтому
+     одним списком это перестало читаться.
+
+     «Чьи»: пусто — все, иначе s1 или s2. Выбранное помнится здесь, а не
+     в разметке: shopRender перерисовывает магазин по таймеру опроса,
+     и выбор иначе сбрасывался бы каждые несколько секунд.
+
+     Первое открытие: ребёнку — свои желания, родителю — все. Ребёнок чужие
+     увидеть может, выбрав в фильтре, — прятать их незачем, но начинать
+     разговор о своём желании со списка чужих ни к чему. */
+  var shZhelKto = null, shZhelVid = "vse";
+  function zhelKtoPoUml() { return parentMode ? "" : sid; }
+  function zhelFiltr(o) {
+    if (o.status !== "желание") return false;
+    var kto = (shZhelKto === null) ? zhelKtoPoUml() : shZhelKto;
+    if (kto && o.student_code !== kto) return false;
+    if (shZhelVid === "pokupki" && o.kind === "задание") return false;
+    if (shZhelVid === "zadaniya" && o.kind !== "задание") return false;
+    return true;
+  }
+  /* Кто попросил — словами. Старые желания (до 10 декабря 2026 года) заведены
+     без имени: у них student_code пуст, и писать «от Лёши» наугад нельзя. */
+  function zhelOtKogo(o) {
+    var k = STUDENTS.filter(function (s) { return s.id === o.student_code; })[0];
+    return k ? k.name : null;
+  }
+
+  /* Выпадающий список «чьи желания» заполняется один раз, именами из
+     STUDENTS: писать их в разметке значило бы держать имена детей в двух
+     местах. Выбранное в фильтрах восстанавливается при каждой отрисовке —
+     магазин перечитывается по таймеру. */
+  function zhelFiltryZapolnit() {
+    var kto = shEl("shZhelKto"), vid = shEl("shZhelVid");
+    if (kto && !kto.options.length) {
+      var vse = document.createElement("option");
+      vse.value = ""; vse.textContent = "оба";
+      kto.appendChild(vse);
+      STUDENTS.forEach(function (s) {
+        var op = document.createElement("option");
+        op.value = s.id; op.textContent = "только " + s.name;
+        kto.appendChild(op);
+      });
+    }
+    if (kto) kto.value = (shZhelKto === null) ? zhelKtoPoUml() : shZhelKto;
+    if (vid) vid.value = shZhelVid;
+    zhelKatZapolnit();
+  }
+
+  /* Категории в форме «добавить желание» зависят от вида: у покупки свои,
+     у задания свои. Перестраиваем список только когда он действительно
+     поменялся — иначе отрисовка по таймеру сбрасывала бы выбранное
+     в полуслове. Ключ собирается из вида и самих категорий: справочник
+     приходит с сервера позже первой отрисовки. */
+  function zhelKatZapolnit() {
+    var sel = shEl("shZhelKat"), vidEl = shEl("shZhelNovVid");
+    if (!sel) return;
+    var k = (vidEl && vidEl.value === "задание") ? "задание" : "развлечение";
+    var spis = katSpisok(k), kluch = k + "|" + spis.join(",");
+    if (sel.getAttribute("data-kat") === kluch) return;
+    var bylo = sel.value;
+    sel.innerHTML = "";
+    var pusto = document.createElement("option");
+    pusto.value = ""; pusto.textContent = "категория…";
+    sel.appendChild(pusto);
+    spis.forEach(function (n) {
+      var op = document.createElement("option");
+      op.value = n; op.textContent = n;
+      sel.appendChild(op);
+    });
+    sel.setAttribute("data-kat", kluch);
+    sel.value = (spis.indexOf(bylo) >= 0) ? bylo : "";
+    var txt = shEl("shZhelTxt");
+    if (txt) {
+      txt.placeholder = (k === "задание")
+        ? "Например: мыть посуду каждый вечер"
+        : "Например: поход в кино с другом";
+    }
+  }
+
+  /* Пусто бывает по двум причинам: желаний нет совсем или их отобрал
+     фильтр. Разные слова — иначе кажется, что желание не сохранилось. */
+  function zhelPusto() {
+    var kto = (shZhelKto === null) ? zhelKtoPoUml() : shZhelKto;
+    if (!kto && shZhelVid === "vse") return "Желаний пока нет.";
+    return "В этом списке пусто.";
+  }
+
   /* ── Убрать предложение (только родитель) ──
      Спрашиваем всегда: кнопка стоит рядом с «купить», а промах по ней
      у ребёнка на глазах выглядит как «магазин сломался». Что случится
@@ -3997,6 +4106,9 @@
       var n = ofCeloe(ofEl("ofNagr").value);
       if (n === null || n <= 0) { ofOshibka("Награда — целое число больше нуля."); return; }
       body.reward_task = n;
+      /* Желание о задании: награда назначена — значит, оно идёт в задания.
+         Иначе правка оставила бы его в желаниях с уже готовой наградой. */
+      if (o.status === "желание") body.status = "активно";
 
       /* Вид задания и расписание. «Разовое» совпадает со старой пометкой
          repeatable: она осталась в базе с этапа 5, и две разные правды
@@ -4186,14 +4298,16 @@
     katDlg.close("");
   }
 
-  /* Вернуть из архива: развлечение с ценой — снова в продажу, без цены —
-     в желания, задание — в продажу. Статус один, менять его родителю
-     разрешено политикой offers_parent. */
+  /* Вернуть из архива: с ценой (у задания — с наградой) снова в продажу,
+     без неё — в желания. Статус один, менять его родителю разрешено
+     политикой offers_parent. С 10 декабря 2026 года желанием бывает
+     и задание, поэтому награду проверяем так же, как цену: задание без
+     награды на витрине показало бы «+0 за задания». */
   function shopVernut(o) {
-    var st = o.kind === "задание" ? "активно"
-      : ((o.price_study === null || o.price_study === undefined)
-         && (o.price_task === null || o.price_task === undefined))
-        ? "желание" : "активно";
+    var pusto = function (v) { return v === null || v === undefined; };
+    var st = (o.kind === "задание")
+      ? (pusto(o.reward_task) ? "желание" : "активно")
+      : ((pusto(o.price_study) && pusto(o.price_task)) ? "желание" : "активно");
     shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
       method: "PATCH", body: JSON.stringify({ status: st })
     }, st === "желание" ? "Вернулось в желания" : "Снова в продаже");
@@ -4227,7 +4341,14 @@
     if (o.status !== "желание") tag("цена: " + shopCenaText(p.s, p.t));
     if (!o.repeatable) tag("разовое");
     if (o.each_pays) tag("каждый платит за себя");
-    if (o.status === "желание") tag("желание · цены пока нет");
+    /* У желания вместо цены — вид и имя просившего: в общем списке иначе
+       не понять, это просьба о покупке или о задании и от кого она. */
+    if (o.status === "желание") {
+      tag(o.kind === "задание" ? "задание · награды пока нет"
+                               : "покупка · цены пока нет");
+      var ot = zhelOtKogo(o);
+      if (ot) tag("просит " + ot);
+    }
     card.appendChild(meta);
 
     var buy = document.createElement("div");
@@ -4270,10 +4391,10 @@
       buy.appendChild(vk);
     }
 
-    /* Желание: родитель назначает обе цены или отправляет в архив.
-       Два поля, а не одно: баллы за учёбу и за задания назначаются
-       отдельно (просьба родителя 3 декабря 2026 года). */
-    if (o.status === "желание" && parentMode) {
+    /* Желание о покупке: родитель назначает обе цены или отправляет
+       в архив. Два поля, а не одно: баллы за учёбу и за задания
+       назначаются отдельно (просьба родителя 3 декабря 2026 года). */
+    if (o.status === "желание" && parentMode && o.kind !== "задание") {
       var inpS = document.createElement("input");
       inpS.type = "number"; inpS.min = "0"; inpS.step = "50";
       inpS.placeholder = "за учёбу"; inpS.title = "Цена в баллах за учёбу";
@@ -4316,6 +4437,43 @@
         }, "Убрано в архив");
       });
       buy.appendChild(ar);
+    }
+
+    /* Желание о задании: вместо цены — награда, одно поле. Категория своя,
+       из категорий заданий. Остальное — вид, расписание, кому, серия —
+       родитель при необходимости задаёт потом, кнопкой «править»: по
+       умолчанию задание постоянное и доступно обоим детям. */
+    if (o.status === "желание" && parentMode && o.kind === "задание") {
+      var inpN = document.createElement("input");
+      inpN.type = "number"; inpN.min = "1"; inpN.step = "50";
+      inpN.placeholder = "награда"; inpN.title = "Награда в баллах за задания";
+      inpN.className = "sh-cena";
+      buy.appendChild(inpN);
+
+      var selKz = katSelect(o.category, "задание");
+      buy.appendChild(selKz);
+
+      var okz = document.createElement("button");
+      okz.type = "button"; okz.className = "pay"; okz.textContent = "в задания";
+      okz.addEventListener("click", function () {
+        var n = ofCeloe(inpN.value);
+        if (n === null || n <= 0) { toast("Награда — целое число больше нуля"); return; }
+        shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
+          method: "PATCH",
+          body: JSON.stringify({ reward_task: n, category: selKz.value || null,
+                                 status: "активно" })
+        }, "«" + o.title + "» в заданиях: +" + n + " за задания");
+      });
+      buy.appendChild(okz);
+
+      var arz = document.createElement("button");
+      arz.type = "button"; arz.textContent = "в архив";
+      arz.addEventListener("click", function () {
+        shopReq(sb.url + "/rest/v1/offers?id=eq." + o.id, {
+          method: "PATCH", body: JSON.stringify({ status: "архив" })
+        }, "Убрано в архив");
+      });
+      buy.appendChild(arz);
     }
 
     /* Править и убирать можно и то, что продаётся, и желание: родителю
@@ -4533,17 +4691,32 @@
       shopRow(zb, of ? of.title : "предложение " + o.offer_id, pod, o.price, kn, sost);
     });
 
-    /* Желания */
+    /* Желания — двумя списками, покупки и задания (решение родителя
+       10 декабря 2026 года). Что показывать, решают два фильтра над
+       списком: чьи желания и какого вида. Пустая группа не рисуется —
+       заголовок без карточек только путал бы. */
+    zhelFiltryZapolnit();
     var zh = shEl("shZhel");
     zh.innerHTML = "";
-    var zhel = SHOP.offers.filter(function (o) { return o.status === "желание"; });
+    var zhel = SHOP.offers.filter(zhelFiltr);
     if (!zhel.length) {
-      zh.innerHTML = '<div class="sh-pusto">Желаний пока нет.</div>';
+      zh.innerHTML = '<div class="sh-pusto">' + zhelPusto() + "</div>";
     } else {
-      var grid = document.createElement("div");
-      grid.className = "sh-grid";
-      zhel.forEach(function (o) { grid.appendChild(shopCard(o)); });
-      zh.appendChild(grid);
+      [{ zad: false, podpis: "Покупки" }, { zad: true, podpis: "Задания" }]
+        .forEach(function (g) {
+          var svoi = zhel.filter(function (o) {
+            return (o.kind === "задание") === g.zad;
+          });
+          if (!svoi.length) return;
+          var pod = document.createElement("div");
+          pod.className = "sh-pod";
+          pod.textContent = g.podpis + " · " + svoi.length;
+          zh.appendChild(pod);
+          var grid = document.createElement("div");
+          grid.className = "sh-grid";
+          svoi.forEach(function (o) { grid.appendChild(shopCard(o)); });
+          zh.appendChild(grid);
+        });
     }
 
     /* Архив — родительский блок. Без него заархивированное становилось
@@ -5173,6 +5346,22 @@
       shZadFiltr = shEl("shZadFiltr").value || "rabota";
       shopRender();
     });
+    /* Фильтры желаний. «Чьи» хранится отдельным значением, где пустая
+       строка значит «оба»: null тут означал бы «ещё не выбирали», и выбор
+       «оба» ребёнком сбрасывался бы обратно на его собственные желания. */
+    if (shEl("shZhelKto")) shEl("shZhelKto").addEventListener("change", function () {
+      shZhelKto = shEl("shZhelKto").value;
+      shopRender();
+    });
+    if (shEl("shZhelVid")) shEl("shZhelVid").addEventListener("change", function () {
+      shZhelVid = shEl("shZhelVid").value || "vse";
+      shopRender();
+    });
+    /* Вид нового желания меняет список категорий: у покупки и у задания
+       они разные. */
+    if (shEl("shZhelNovVid")) shEl("shZhelNovVid").addEventListener("change", function () {
+      zhelKatZapolnit();
+    });
     if (shEl("ofSave")) shEl("ofSave").addEventListener("click", ofSave);
     /* Расписание и поля серии показываются по выбору: пустые поля
        «раз в месяц» у постоянного задания только сбивали бы с толку. */
@@ -5208,17 +5397,25 @@
     });
     /* Категория у желания спрашивается сразу (решение родителя 6 декабря
        2026 года): без неё оформленное желание попадало на витрину
-       в «Без категории», и его приходилось переносить отдельно. */
+       в «Без категории», и его приходилось переносить отдельно.
+       Вид — с 10 декабря 2026 года: желание бывает о покупке и о задании. */
     if (shEl("shZhelAdd")) shEl("shZhelAdd").addEventListener("click", function () {
       var txt = shEl("shZhelTxt").value.trim();
       var kat = shEl("shZhelKat") ? shEl("shZhelKat").value : "";
+      var vidEl = shEl("shZhelNovVid");
+      var vid = (vidEl && vidEl.value === "задание") ? "задание" : "развлечение";
       if (!txt) { toast("Напишите, чего хочется"); return; }
-      if (!kat) { toast("Выберите категорию: куда это встанет на витрине"); return; }
+      if (!kat) {
+        toast(vid === "задание"
+              ? "Выберите категорию: к какой работе это относится"
+              : "Выберите категорию: куда это встанет на витрине");
+        return;
+      }
       shopReq(sb.url + "/rest/v1/offers", {
         method: "POST",
-        body: JSON.stringify([{ title: txt, status: "желание", kind: "развлечение",
+        body: JSON.stringify([{ title: txt, status: "желание", kind: vid,
                                 category: kat, student_code: sid }])
-      }, "Желание добавлено");
+      }, vid === "задание" ? "Желание о задании добавлено" : "Желание добавлено");
       shEl("shZhelTxt").value = "";
       if (shEl("shZhelKat")) shEl("shZhelKat").value = "";
     });
